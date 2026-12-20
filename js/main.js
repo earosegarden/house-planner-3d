@@ -187,6 +187,9 @@ class HousePlannerApp {
     this.state = loadPresetState(presetId);
     this._syncPresetUI();
     this._rebuildScene();
+    if (this.viewMode !== 'walk') {
+      this.setCameraPreset('iso');
+    }
     this.setStatus(`สลับเป็นแบบบ้าน ${PRESET_META[presetId].title} แล้ว`);
   }
 
@@ -195,13 +198,31 @@ class HousePlannerApp {
     document.querySelectorAll('.model-switcher .seg-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.preset === pid);
     });
+    document.querySelectorAll('.compare-col[data-compare]').forEach(card => {
+      card.classList.toggle('active-model', card.dataset.compare === pid);
+    });
     document.getElementById('btn-mirror')?.classList.toggle('active', !!this.state.mirrored);
 
     const meta = PRESET_META[pid] || PRESET_META.aspen;
+    const isDetached = !!meta.detached;
     const box = document.getElementById('house-summary-box');
     if (box) {
       box.innerHTML = `<strong>${meta.title}</strong> — ${meta.subtitle}<br><span class="muted">${meta.summary}</span>`;
     }
+
+    const landTitle = document.getElementById('land-card-title');
+    if (landTitle) {
+      landTitle.textContent = isDetached
+        ? 'ขนาดที่ดิน & ระยะร่น (บ้านเดี่ยว 50–65 ตร.ว.)'
+        : 'ขนาดที่ดิน & ระยะร่น (35–40 ตร.ว.)';
+    }
+    document.getElementById('land-chips-twin')?.classList.toggle('hidden', isDetached);
+    document.getElementById('land-chips-detached')?.classList.toggle('hidden', !isDetached);
+
+    const lblOpen = document.getElementById('label-side-open');
+    const lblParty = document.getElementById('label-side-party');
+    if (lblOpen) lblOpen.textContent = isDetached ? 'ร่นข้างซ้าย (m)' : 'ร่นข้างเปิด (m)';
+    if (lblParty) lblParty.textContent = isDetached ? 'ร่นข้างขวา (m)' : 'ฝั่งติดบ้านแฝด (m)';
   }
 
   _syncLandUI() {
@@ -220,23 +241,33 @@ class HousePlannerApp {
 
     const b = this.sceneBuilder.computeLandBounds(this.state);
     const actualBack = Math.max(0, b.houseMinZ - b.landMinZ);
-    const actualOpenSide = this.state.mirrored
-      ? Math.max(0, b.landMaxX - b.houseMaxX)
-      : Math.max(0, b.houseMinX - b.landMinX);
-    const actualPartySide = this.state.mirrored ? l.setbackLeft : l.setbackRight;
+    const actualLeft = Math.max(0, b.houseMinX - b.landMinX);
+    const actualRight = Math.max(0, b.landMaxX - b.houseMaxX);
 
     setIn('land-width', l.width);
     setIn('land-depth', l.depth);
     setIn('land-front', l.setbackFront);
     setIn('land-back', actualBack);
-    setIn('land-side-open', actualOpenSide);
-    setIn('land-side-party', actualPartySide);
+
+    if (b.detached) {
+      setIn('land-side-open', actualLeft);
+      setIn('land-side-party', actualRight);
+    } else {
+      const actualOpenSide = this.state.mirrored ? actualRight : actualLeft;
+      const actualPartySide = this.state.mirrored ? l.setbackLeft : l.setbackRight;
+      setIn('land-side-open', actualOpenSide);
+      setIn('land-side-party', actualPartySide);
+    }
 
     const hint = document.getElementById('party-wall-hint');
     if (hint) {
-      hint.textContent = this.state.mirrored
-        ? 'เส้นสีฟ้าประด้านซ้าย = แนวผนังติดบ้านแฝด (สถานะ Mirror กลับด้านแล้ว)'
-        : 'เส้นสีฟ้าประด้านขวา = แนวผนังติดบ้านแฝด (กด Mirror เพื่อสลับฝั่งซ้าย-ขวา)';
+      if (b.detached) {
+        hint.textContent = 'บ้านเดี่ยว 4 ด้านโปร่ง — ไม่มีผนังติดเพื่อนบ้าน (ปรับระยะร่นซ้าย-ขวาได้อิสระ)';
+      } else {
+        hint.textContent = this.state.mirrored
+          ? 'เส้นสีฟ้าประด้านซ้าย = แนวผนังติดบ้านแฝด (สถานะ Mirror กลับด้านแล้ว)'
+          : 'เส้นสีฟ้าประด้านขวา = แนวผนังติดบ้านแฝด (กด Mirror เพื่อสลับฝั่งซ้าย-ขวา)';
+      }
     }
   }
 
@@ -264,10 +295,10 @@ class HousePlannerApp {
       if (leavingWalk) {
         this.setCameraPreset('iso');
       } else if (mode === 'floor1') {
-        this.camera.position.set(b.landCx, 16.2, b.landCz + 4.8);
+        this.camera.position.set(b.landCx, b.detached ? 19.5 : 16.2, b.landCz + 5.2);
         this.orbitControls.target.set(b.landCx, 0.4, b.landCz + 0.2);
       } else if (mode === 'floor2') {
-        this.camera.position.set(b.landCx, 17.0, b.landCz + 4.8);
+        this.camera.position.set(b.landCx, b.detached ? 20.0 : 17.0, b.landCz + 5.2);
         this.orbitControls.target.set(b.landCx, ARCH.FLOOR2_Y + 0.4, b.landCz - 0.2);
       }
     }
@@ -279,20 +310,21 @@ class HousePlannerApp {
     if (this.viewMode === 'walk') this.setViewMode('full');
     const b = this.sceneBuilder.computeLandBounds(this.state);
     const flip = this.state.mirrored ? 1 : -1;
+    const scale = b.detached ? 1.18 : 1.0;
     if (preset === 'iso') {
-      this.camera.position.set(b.landCx + flip * 16.0, 12.2, b.landCz + 19.2);
+      this.camera.position.set(b.landCx + flip * 16.0 * scale, 12.2 * scale, b.landCz + 19.2 * scale);
       this.orbitControls.target.set(b.landCx, 2.7, b.landCz + 0.3);
     } else if (preset === 'front') {
-      this.camera.position.set(b.landCx, 5.2, b.landCz + 21.0);
+      this.camera.position.set(b.landCx, 5.2, b.landCz + 21.0 * scale);
       this.orbitControls.target.set(b.landCx, 2.8, b.landCz);
     } else if (preset === 'back') {
-      this.camera.position.set(b.landCx, 6.0, b.landCz - 21.0);
+      this.camera.position.set(b.landCx, 6.0, b.landCz - 21.0 * scale);
       this.orbitControls.target.set(b.landCx, 2.6, b.landCz);
     } else if (preset === 'side') {
-      this.camera.position.set(b.landCx + flip * 21.0, 6.4, b.landCz + 0.5);
+      this.camera.position.set(b.landCx + flip * 21.0 * scale, 6.4, b.landCz + 0.5);
       this.orbitControls.target.set(b.landCx, 2.6, b.landCz + 0.5);
     } else if (preset === 'top') {
-      this.camera.position.set(b.landCx, 24.0, b.landCz + 0.01);
+      this.camera.position.set(b.landCx, 24.0 * scale, b.landCz + 0.01);
       this.orbitControls.target.set(b.landCx, 0, b.landCz);
     }
     this.orbitControls.update();
@@ -305,7 +337,14 @@ class HousePlannerApp {
     this.walkFloor = floor;
     const eyeY = (floor === 2 ? ARCH.FLOOR2_Y : ARCH.FLOOR1_Y) + ARCH.EYE_HEIGHT;
     const dir = this.state.mirrored ? 1 : -1;
-    if (floor === 1) {
+    const meta = PRESET_META[this.state.presetId] || PRESET_META.aspen;
+    if (meta.detached) {
+      if (floor === 1) {
+        this.camera.position.set(-dir * 1.95, eyeY, 4.10);
+      } else {
+        this.camera.position.set(-dir * 1.10, eyeY, 0.20);
+      }
+    } else if (floor === 1) {
       this.camera.position.set(dir * 2.55, eyeY, 4.30);
     } else {
       this.camera.position.set(dir * 1.45, eyeY, -0.20);
@@ -555,7 +594,7 @@ class HousePlannerApp {
       document.getElementById('mode-banner')?.classList.add('hidden');
     });
 
-    // Land Quick Presets (35 / 37.5 / 40 sq.wah)
+    // Land Quick Presets (Twin: 35 / 37.5 / 40 sq.wah | Detached: 50 / 58.2 / 65 sq.wah)
     document.querySelectorAll('[data-land]').forEach(btn => {
       btn.addEventListener('click', () => {
         const [w, d] = btn.dataset.land.split(',').map(Number);
@@ -565,20 +604,42 @@ class HousePlannerApp {
       });
     });
 
-    // Land Dimension & Setback Inputs
+    // Click comparison cards in Sidebar to switch presets quickly
+    document.querySelectorAll('.compare-col[data-compare]').forEach(card => {
+      card.style.cursor = 'pointer';
+      card.addEventListener('click', () => this.switchPreset(card.dataset.compare));
+    });
+
+    // Land Dimension & Front Setback Inputs
     const onLandChange = () => {
       const l = this.state.land;
-      l.width = THREE.MathUtils.clamp(round2(parseFloat(document.getElementById('land-width').value) || l.width), 8.0, 15.0);
+      l.width = THREE.MathUtils.clamp(round2(parseFloat(document.getElementById('land-width').value) || l.width), 8.0, 22.0);
       l.depth = THREE.MathUtils.clamp(round2(parseFloat(document.getElementById('land-depth').value) || l.depth), 11.5, 24.0);
-      l.setbackFront = THREE.MathUtils.clamp(round2(parseFloat(document.getElementById('land-front').value) || 0), 0.2, 8.0);
-      const partyVal = THREE.MathUtils.clamp(round2(parseFloat(document.getElementById('land-side-party').value) || 0), 0.0, 3.0);
-      if (this.state.mirrored) l.setbackLeft = partyVal;
-      else l.setbackRight = partyVal;
+      l.setbackFront = THREE.MathUtils.clamp(round2(parseFloat(document.getElementById('land-front').value) || 0), 0.2, 10.0);
       this._handleStateMutated(true);
     };
-    for (const id of ['land-width', 'land-depth', 'land-front', 'land-side-party']) {
+    for (const id of ['land-width', 'land-depth', 'land-front']) {
       document.getElementById(id)?.addEventListener('change', onLandChange);
     }
+
+    // Party-Side (Twin) or Right-Side (Detached) setback input
+    document.getElementById('land-side-party')?.addEventListener('change', (ev) => {
+      const l = this.state.land;
+      const b = this.sceneBuilder.computeLandBounds(this.state);
+      if (b.detached) {
+        const rightVal = THREE.MathUtils.clamp(round2(parseFloat(ev.target.value) || 0), 0.0, 10.0);
+        const houseW = b.houseMaxX - b.houseMinX;
+        l.setbackRight = rightVal;
+        if (!this.state.mirrored) {
+          l.width = round2(Math.max(houseW + l.setbackLeft + rightVal, houseW + 1.0));
+        }
+      } else {
+        const partyVal = THREE.MathUtils.clamp(round2(parseFloat(ev.target.value) || 0), 0.0, 3.0);
+        if (this.state.mirrored) l.setbackLeft = partyVal;
+        else l.setbackRight = partyVal;
+      }
+      this._handleStateMutated(true);
+    });
 
     // Adjusting Back setback shifts front setback / depth cleanly
     document.getElementById('land-back')?.addEventListener('change', (ev) => {
@@ -594,13 +655,19 @@ class HousePlannerApp {
       this._handleStateMutated(true);
     });
 
-    // Adjusting Open-Side setback expands/adjusts width cleanly
+    // Adjusting Open-Side (or Left-Side for detached) setback
     document.getElementById('land-side-open')?.addEventListener('change', (ev) => {
-      const desiredOpen = Math.max(0.0, round2(parseFloat(ev.target.value) || 1.2));
+      const desired = Math.max(0.0, round2(parseFloat(ev.target.value) || 1.2));
       const b = this.sceneBuilder.computeLandBounds(this.state);
       const houseW = b.houseMaxX - b.houseMinX;
-      const party = this.state.mirrored ? this.state.land.setbackLeft : this.state.land.setbackRight;
-      this.state.land.width = round2(Math.max(8.1, houseW + desiredOpen + party));
+      if (b.detached) {
+        this.state.land.setbackLeft = desired;
+        const rightGap = Math.max(0.5, parseFloat(document.getElementById('land-side-party')?.value) || 2.0);
+        this.state.land.width = round2(Math.max(houseW + desired + rightGap, houseW + 1.0));
+      } else {
+        const party = this.state.mirrored ? this.state.land.setbackLeft : this.state.land.setbackRight;
+        this.state.land.width = round2(Math.max(8.1, houseW + desired + party));
+      }
       this._handleStateMutated(true);
     });
 

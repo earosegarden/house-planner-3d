@@ -39,6 +39,7 @@
       <div class="topbar-group model-switcher">
         <button class="seg-btn active" data-preset="aspen">Aspen 137 ตร.ม.</button>
         <button class="seg-btn" data-preset="maple">Maple 151 ตร.ม.</button>
+        <button class="seg-btn" data-preset="supalai">Supalai 58.2 ตร.ว.</button>
         <button id="btn-mirror" class="action-btn" title="สลับฝั่งซ้าย-ขวา (Flip X)">
           ↔ Mirror
         </button>
@@ -73,65 +74,73 @@
         <!-- TAB 1: HOUSE & LAND -->
         <section class="tab-pane active" id="tab-house">
           <div class="panel-card">
-            <h3 class="card-title">เปรียบเทียบแบบบ้าน</h3>
+            <h3 class="card-title">เปรียบเทียบแบบบ้าน (3 แบบ)</h3>
             <div id="house-summary-box" class="summary-box"></div>
             <div class="compare-grid">
-              <div class="compare-col">
-                <div class="compare-head">Aspen 137 ตร.ม.</div>
+              <div class="compare-col" data-compare="aspen">
+                <div class="compare-head">Aspen 137 ตร.ม. <span class="compare-tag">บ้านแฝด 35–40 ตร.ว.</span></div>
                 <ul>
-                  <li>2–3 นอน • 2 น้ำ • 2 จอด</li>
-                  <li>Master + Walk-in (ไม่มีน้ำในตัว)</li>
-                  <li>ไม่มีประตูตรงจากโรงจอดรถ</li>
-                  <li>โถงกลางโปร่ง + ครัวปิดหลังบ้าน</li>
+                  <li>2–3 นอน • 2 น้ำ • 2 จอด • ครัวปิดหลังบ้าน</li>
+                  <li>Master + Walk-in (ไม่มีห้องน้ำในตัว) • ไม่มีประตูตรงจากโรงรถ</li>
                 </ul>
               </div>
-              <div class="compare-col">
-                <div class="compare-head">Maple 151 ตร.ม.</div>
+              <div class="compare-col" data-compare="maple">
+                <div class="compare-head">Maple 151 ตร.ม. <span class="compare-tag">บ้านแฝด 35–40 ตร.ว.</span></div>
                 <ul>
-                  <li>3 นอน • 3 น้ำ • 2 จอด</li>
-                  <li>Master + Walk-in + ห้องน้ำในตัว</li>
-                  <li>มีประตูเข้าบ้านตรงจากโรงจอดรถ</li>
-                  <li>ชั้น 2 ห้องนอนครบ + แยกห้องน้ำชัดเจน</li>
+                  <li>3 นอน • 3 น้ำ • 2 จอด • มีประตูเข้าบ้านตรงจากโรงจอดรถ</li>
+                  <li>Master + Walk-in + ห้องน้ำในตัว • แยก WC 3 ส่วนกลางชัดเจน</li>
+                </ul>
+              </div>
+              <div class="compare-col" data-compare="supalai">
+                <div class="compare-head">Supalai 138 ตร.ม. <span class="compare-tag">บ้านเดี่ยว 58.2 ตร.ว.</span></div>
+                <ul>
+                  <li>4 นอน (มีห้องนอนชั้นล่าง) • 3 น้ำ • 3 จอด • 4 ด้านโปร่ง + สนามหญ้าขวา 4.9m</li>
+                  <li>โรงรถโครงเหล็กดำแยกอิสระ • ครัวบิวท์อิน 2 ฝั่ง • แอร์ 3 เครื่อง + ตู้บานเลื่อน 2 ตู้</li>
                 </ul>
               </div>
             </div>
           </div>
 
           <div class="panel-card">
-            <h3 class="card-title">ขนาดที่ดิน & ระยะร่น (35–40 ตร.ว.)</h3>
+            <h3 class="card-title" id="land-card-title">ขนาดที่ดิน & ระยะร่น (35–40 ตร.ว.)</h3>
             <div class="land-readout">
               <div>พื้นที่ที่ดิน: <strong id="land-sqwah">37.5 ตร.ว.</strong></div>
               <div class="muted">(<span id="land-sqm">150.1</span> ตร.ม.)</div>
             </div>
-            <div class="preset-chips">
+            <div class="preset-chips" id="land-chips-twin">
               <button class="chip-btn" data-land="9.0,15.56">35 ตร.ว.</button>
               <button class="chip-btn" data-land="9.5,15.8">37.5 ตร.ว.</button>
               <button class="chip-btn" data-land="10.0,16.0">40 ตร.ว.</button>
             </div>
+            <div class="preset-chips hidden" id="land-chips-detached">
+              <button class="chip-btn" data-land="12.5,16.0">50 ตร.ว.</button>
+              <button class="chip-btn" data-land="14.55,16.0">58.2 ตร.ว.</button>
+              <button class="chip-btn" data-land="16.25,16.0">65 ตร.ว.</button>
+            </div>
             <div class="form-grid-2">
               <label class="field">
                 <span>หน้ากว้าง (m)</span>
-                <input type="number" id="land-width" step="0.1" min="8.0" max="14.0" />
+                <input type="number" id="land-width" step="0.1" min="8.0" max="22.0" />
               </label>
               <label class="field">
                 <span>ความลึก (m)</span>
-                <input type="number" id="land-depth" step="0.1" min="12.0" max="22.0" />
+                <input type="number" id="land-depth" step="0.1" min="12.0" max="24.0" />
               </label>
               <label class="field">
                 <span>ร่นหน้าบ้าน (m)</span>
-                <input type="number" id="land-front" step="0.1" min="0.5" max="6.0" />
+                <input type="number" id="land-front" step="0.1" min="0.5" max="10.0" />
               </label>
               <label class="field">
                 <span>ร่นหลังบ้าน (m)</span>
                 <input type="number" id="land-back" step="0.1" min="0.5" max="8.0" />
               </label>
               <label class="field">
-                <span>ร่นข้างเปิด (m)</span>
-                <input type="number" id="land-side-open" step="0.1" min="0.0" max="5.0" />
+                <span id="label-side-open">ร่นข้างเปิด (m)</span>
+                <input type="number" id="land-side-open" step="0.1" min="0.0" max="10.0" />
               </label>
               <label class="field">
-                <span>ฝั่งติดบ้านแฝด (m)</span>
-                <input type="number" id="land-side-party" step="0.05" min="0.0" max="2.0" />
+                <span id="label-side-party">ฝั่งติดบ้านแฝด (m)</span>
+                <input type="number" id="land-side-party" step="0.05" min="0.0" max="10.0" />
               </label>
             </div>
             <div class="hint-text" id="party-wall-hint">

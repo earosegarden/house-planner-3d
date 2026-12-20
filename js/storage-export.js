@@ -9,10 +9,12 @@ function presetKey(presetId) {
   return `${KEY_PREFIX}${presetId}`;
 }
 
+const VALID_PRESETS = ['aspen', 'maple', 'supalai'];
+
 export function getLastActivePreset() {
   try {
     const val = localStorage.getItem(ACTIVE_KEY);
-    return val === 'maple' ? 'maple' : 'aspen';
+    return VALID_PRESETS.includes(val) ? val : 'aspen';
   } catch {
     return 'aspen';
   }
@@ -63,7 +65,7 @@ export function resetPresetState(presetId) {
 }
 
 export function normalizeStateSchema(data, fallbackPresetId = 'aspen') {
-  const presetId = data?.presetId === 'maple' ? 'maple' : (data?.presetId === 'aspen' ? 'aspen' : fallbackPresetId);
+  const presetId = VALID_PRESETS.includes(data?.presetId) ? data.presetId : fallbackPresetId;
   const base = createHousePreset(presetId);
   return {
     version: 1,

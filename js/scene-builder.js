@@ -55,6 +55,35 @@ function createWoodTexture() {
   return tex;
 }
 
+function createCarportStripeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  // Dark grey tiled base with alternating beige-brown stripes
+  ctx.fillStyle = '#555e6b';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#b49a7c';
+  ctx.fillRect(0, 64, 256, 40);
+  ctx.fillRect(0, 192, 256, 40);
+  ctx.strokeStyle = 'rgba(30,41,59,0.38)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 64, 0);
+    ctx.lineTo(i * 64, 256);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i * 64);
+    ctx.lineTo(256, i * 64);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class HouseSceneBuilder {
   constructor(scene) {
     this.scene = scene;
@@ -101,6 +130,7 @@ export class HouseSceneBuilder {
     this.texBath  = createTileTexture('#d4dce5', '#b4c0ce', 4);
     this.texWood  = createWoodTexture();
     this.texExt   = createTileTexture('#aeb6c0', '#8d96a2', 4);
+    this.texCarportStripe = createCarportStripeTexture();
 
     this.mats = {
       extWall:    new THREE.MeshStandardMaterial({ color: 0xf0ebe1, roughness: 0.72, metalness: 0.03 }),
@@ -115,10 +145,13 @@ export class HouseSceneBuilder {
       slabEdge:   new THREE.MeshStandardMaterial({ color: 0x526072, roughness: 0.72 }),
       carport:    new THREE.MeshStandardMaterial({ color: 0xb8c0ca, roughness: 0.82 }),
       grass:      new THREE.MeshStandardMaterial({ color: 0x6ea665, roughness: 0.92 }),
+      hedgeGreen: new THREE.MeshStandardMaterial({ color: 0x3f7d44, roughness: 0.90 }),
       road:       new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.90 }),
       sidewalk:   new THREE.MeshStandardMaterial({ color: 0xd9dfe6, roughness: 0.85 }),
       fence:      new THREE.MeshStandardMaterial({ color: 0xe5e8ec, roughness: 0.80 }),
       partyWall:  new THREE.MeshStandardMaterial({ color: 0xd0d6de, roughness: 0.80 }),
+      brownSteel: new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.50, metalness: 0.35 }),
+      blackSteel: new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.45, metalness: 0.55 }),
       metalDark:  new THREE.MeshStandardMaterial({ color: 0x273244, roughness: 0.42, metalness: 0.50 }),
       stairWood:  new THREE.MeshStandardMaterial({ color: 0xc2976b, roughness: 0.50 })
     };
@@ -174,6 +207,12 @@ export class HouseSceneBuilder {
       t.repeat.set(Math.max(1, w / 1.2), Math.max(1, d / 1.2));
       return new THREE.MeshStandardMaterial({ map: t, roughness: 0.78 });
     }
+    if (style === 'carport_stripe') {
+      const t = this.texCarportStripe.clone();
+      t.needsUpdate = true;
+      t.repeat.set(Math.max(1, w / 1.8), Math.max(1, d / 1.8));
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.72 });
+    }
     return this.mats.carport;
   }
 
@@ -203,9 +242,14 @@ export class HouseSceneBuilder {
     this.buildExtensions(state);
     this.buildFurniture(state);
 
-    // Position 1.65m reference avatar cleanly in front of Living / Veranda
+    // Position 1.65m reference avatar cleanly in Living area
+    const meta = PRESET_META[state.presetId] || PRESET_META.aspen;
     const dir = state.mirrored ? 1 : -1;
-    this.avatarGroup.position.set(dir * 2.55, ARCH.FLOOR1_Y, 1.85);
+    if (meta.detached) {
+      this.avatarGroup.position.set(-dir * 1.95, ARCH.FLOOR1_Y, 1.85);
+    } else {
+      this.avatarGroup.position.set(dir * 2.55, ARCH.FLOOR1_Y, 1.85);
+    }
     this.avatarGroup.visible = this.showAvatar;
 
     this.applyViewMode(this.viewMode);
@@ -226,12 +270,21 @@ export class HouseSceneBuilder {
     const landD = state.land.depth;
 
     let landMinX, landMaxX;
-    if (!state.mirrored) {
-      // Party wall on RIGHT (+X)
+    if (meta.detached) {
+      // Detached house: open setbacks on both left & right
+      if (!state.mirrored) {
+        landMinX = houseMinX - (state.land.setbackLeft || 2.0);
+        landMaxX = landMinX + landW;
+      } else {
+        landMaxX = houseMaxX + (state.land.setbackRight || 2.0);
+        landMinX = landMaxX - landW;
+      }
+    } else if (!state.mirrored) {
+      // Twin-house party wall on RIGHT (+X)
       landMaxX = houseMaxX + (state.land.setbackRight || 0);
       landMinX = landMaxX - landW;
     } else {
-      // Party wall on LEFT (-X)
+      // Twin-house party wall on LEFT (-X)
       landMinX = houseMinX - (state.land.setbackLeft || 0);
       landMaxX = landMinX + landW;
     }
@@ -240,6 +293,7 @@ export class HouseSceneBuilder {
     const landMinZ = landMaxZ - landD;
 
     return {
+      detached: !!meta.detached,
       houseMinX, houseMaxX, houseMinZ, houseMaxZ,
       landMinX, landMaxX, landMinZ, landMaxZ,
       landCx: (landMinX + landMaxX) / 2,
@@ -251,6 +305,7 @@ export class HouseSceneBuilder {
   buildLandAndFence(state) {
     const b = this.computeLandBounds(state);
     const gY = ARCH.GROUND_Y;
+    const isDetached = b.detached;
 
     // Bright Daylight Studio extended ground surround
     const surround = new THREE.Mesh(
@@ -317,9 +372,9 @@ export class HouseSceneBuilder {
       this.landGroup.add(apron);
     }
 
-    // Solid Perimeter Walls: Back (-Z), Open Side, and Twin-House Party Wall
+    // Solid Perimeter Walls: Back (-Z), Left (-X), Right (+X)
     const fenceH = 1.75;
-    const partyH = 2.15;
+    const partyH = isDetached ? fenceH : 2.15;
     const fenceT = 0.14;
     const partyIsRight = !state.mirrored;
 
@@ -339,25 +394,27 @@ export class HouseSceneBuilder {
     // Left solid fence (-X)
     addSolidWallWithCap(
       fenceT,
-      partyIsRight ? fenceH : partyH,
+      (!isDetached && !partyIsRight) ? partyH : fenceH,
       b.landD,
       b.landMinX,
       b.landCz,
-      partyIsRight ? this.mats.fence : this.mats.partyWall
+      (!isDetached && !partyIsRight) ? this.mats.partyWall : this.mats.fence
     );
 
     // Right solid fence (+X)
     addSolidWallWithCap(
       fenceT,
-      partyIsRight ? partyH : fenceH,
+      (!isDetached && partyIsRight) ? partyH : fenceH,
       b.landD,
       b.landMaxX,
       b.landCz,
-      partyIsRight ? this.mats.partyWall : this.mats.fence
+      (!isDetached && partyIsRight) ? this.mats.partyWall : this.mats.fence
     );
 
-    // Front Open White Slatted Fence + White Slatted Sliding Gate (+Z)
-    const gateW = 4.90;
+    // Front Open Slatted Fence + Sliding Gate (+Z)
+    // Aspen/Maple: White Slatted Fence | Supalai Detached: Dark-Brown Open Steel Fence + Green Hedges
+    const slatMat = isDetached ? this.mats.brownSteel : this.mats.trimWhite;
+    const gateW = isDetached ? 5.30 : 4.90;
     const gateCx = carportRoom ? carportRoom.pos.x : b.landCx + (partyIsRight ? 1.5 : -1.5);
     const gateMinX = Math.max(b.landMinX + 0.35, gateCx - gateW / 2);
     const gateMaxX = Math.min(b.landMaxX - 0.35, gateCx + gateW / 2);
@@ -372,7 +429,7 @@ export class HouseSceneBuilder {
       this.landGroup.add(pier, cap);
     };
 
-    const addWhiteSlattedFenceSeg = (x1, x2) => {
+    const addSlattedFenceSeg = (x1, x2) => {
       const segW = x2 - x1;
       if (segW < 0.22) return;
       const cx = (x1 + x2) / 2;
@@ -386,21 +443,21 @@ export class HouseSceneBuilder {
       curb.receiveShadow = true;
       this.landGroup.add(curb);
 
-      // Top & bottom horizontal white rails
-      const railTop = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.045, 0.05), this.mats.trimWhite);
+      // Top & bottom horizontal rails
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.045, 0.05), slatMat);
       railTop.position.set(cx, gY + topY, b.landMaxZ);
-      const railBot = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.045, 0.05), this.mats.trimWhite);
+      const railBot = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.045, 0.05), slatMat);
       railBot.position.set(cx, gY + curbH + 0.06, b.landMaxZ);
       this.landGroup.add(railTop, railBot);
 
-      // Crisp vertical white slats with open air gaps
+      // Vertical slats with open air gaps
       const slatH = topY - curbH - 0.04;
       const slatCy = gY + curbH + 0.04 + slatH / 2;
       const spacing = 0.13;
       const count = Math.max(2, Math.floor((segW - 0.14) / spacing));
       for (let i = 0; i <= count; i++) {
         const sx = x1 + 0.08 + (i * (segW - 0.16)) / Math.max(1, count);
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.045, slatH, 0.028), this.mats.trimWhite);
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.045, slatH, 0.028), slatMat);
         slat.position.set(sx, slatCy, b.landMaxZ);
         slat.castShadow = true;
         this.landGroup.add(slat);
@@ -413,58 +470,98 @@ export class HouseSceneBuilder {
     if (gateMinX - b.landMinX > 0.35) addFencePier(gateMinX, 1.56);
     if (b.landMaxX - gateMaxX > 0.35) addFencePier(gateMaxX, 1.56);
 
-    // Slatted white fence segments beside gate
-    addWhiteSlattedFenceSeg(b.landMinX + 0.12, gateMinX - 0.12);
-    addWhiteSlattedFenceSeg(gateMaxX + 0.12, b.landMaxX - 0.12);
+    // Slatted fence segments beside gate
+    addSlattedFenceSeg(b.landMinX + 0.12, gateMinX - 0.12);
+    addSlattedFenceSeg(gateMaxX + 0.12, b.landMaxX - 0.12);
 
-    // White Slatted Sliding Gate across Carport Entrance (partially slid open 1.1m to clearly show driveway entry)
+    // Open Slatted Sliding Gate across Carport Entrance
     const openingW = gateMaxX - gateMinX - 0.24;
     if (openingW > 1.0) {
       const gateTrack = new THREE.Mesh(new THREE.BoxGeometry(openingW + 0.4, 0.02, 0.06), this.mats.metalDark);
       gateTrack.position.set((gateMinX + gateMaxX) / 2, gY + 0.03, b.landMaxZ - 0.05);
       this.landGroup.add(gateTrack);
 
-      const leafW = openingW * 0.72; // leaves a clear open driveway entrance gap
+      const leafW = openingW * 0.72;
       const leafH = 1.38;
-      const leafX = partyIsRight
+      const slideToRight = isDetached ? !state.mirrored : partyIsRight;
+      const leafX = slideToRight
         ? (gateMinX + 0.12 + leafW / 2)
         : (gateMaxX - 0.12 - leafW / 2);
       const leafZ = b.landMaxZ - 0.06;
 
-      // Perimeter white frame of sliding gate
-      const gTop = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.05, 0.05), this.mats.trimWhite);
+      const gTop = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.05, 0.05), slatMat);
       gTop.position.set(leafX, gY + leafH + 0.06, leafZ);
-      const gBot = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.05), this.mats.trimWhite);
+      const gBot = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.05), slatMat);
       gBot.position.set(leafX, gY + 0.10, leafZ);
-      const gLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, leafH, 0.05), this.mats.trimWhite);
+      const gLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, leafH, 0.05), slatMat);
       gLeft.position.set(leafX - leafW / 2 + 0.025, gY + 0.08 + leafH / 2, leafZ);
-      const gRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, leafH, 0.05), this.mats.trimWhite);
+      const gRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, leafH, 0.05), slatMat);
       gRight.position.set(leafX + leafW / 2 - 0.025, gY + 0.08 + leafH / 2, leafZ);
       this.landGroup.add(gTop, gBot, gLeft, gRight);
 
-      // Vertical white slats inside sliding gate
       const gCount = Math.max(4, Math.floor((leafW - 0.12) / 0.13));
       for (let i = 0; i <= gCount; i++) {
         const sx = (leafX - leafW / 2 + 0.08) + (i * (leafW - 0.16)) / gCount;
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.04, leafH - 0.08, 0.026), this.mats.trimWhite);
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.04, leafH - 0.08, 0.026), slatMat);
         slat.position.set(sx, gY + 0.09 + leafH / 2, leafZ);
         slat.castShadow = true;
         this.landGroup.add(slat);
       }
     }
 
-    // Highlighted Twin-House Shared Party Wall Line (dashed sky-blue line along attached boundary)
-    const partyX = partyIsRight ? b.landMaxX : b.landMinX;
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(partyX, gY + 0.06, b.landMinZ - 0.4),
-      new THREE.Vector3(partyX, gY + 0.06, b.landMaxZ + 0.4)
-    ]);
-    const partyLine = new THREE.Line(
-      lineGeo,
-      new THREE.LineDashedMaterial({ color: 0x0284c7, dashSize: 0.45, gapSize: 0.22 })
-    );
-    partyLine.computeLineDistances();
-    this.landGroup.add(partyLine);
+    // Detached Supalai Landscaping: Green privacy hedges + right-lawn stepping stones
+    if (isDetached) {
+      const flip = state.mirrored ? -1 : 1;
+      // 1. Green hedge line along carport side wall
+      const hedgeSideX = state.mirrored ? (b.landMaxX - 0.35) : (b.landMinX + 0.35);
+      const sideHedge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.45, 7.6), this.mats.hedgeGreen);
+      sideHedge.position.set(hedgeSideX, gY + 0.725, 5.20);
+      sideHedge.castShadow = true;
+      sideHedge.receiveShadow = true;
+      this.landGroup.add(sideHedge);
+
+      // 2. Green hedges behind front garden fence (lawn side)
+      const gardenStartX = state.mirrored ? (b.landMinX + 0.4) : (gateMaxX + 0.35);
+      const gardenEndX = state.mirrored ? (gateMinX - 0.35) : (b.landMaxX - 0.4);
+      const gHedgeW = gardenEndX - gardenStartX;
+      if (gHedgeW > 0.8) {
+        const frontHedge = new THREE.Mesh(new THREE.BoxGeometry(gHedgeW, 1.20, 0.55), this.mats.hedgeGreen);
+        frontHedge.position.set((gardenStartX + gardenEndX) / 2, gY + 0.60, b.landMaxZ - 0.42);
+        frontHedge.castShadow = true;
+        this.landGroup.add(frontHedge);
+      }
+
+      // 3. Stepping stone path across wide lawn to Living entrance & side glass doors
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.85 });
+      const stoneGeo = new THREE.BoxGeometry(0.68, 0.04, 0.42);
+      // Path from carport edge toward front Living door
+      for (let i = 0; i < 4; i++) {
+        const st = new THREE.Mesh(stoneGeo, stoneMat);
+        st.position.set(flip * (0.55 + i * 0.65), gY + 0.025, 5.55);
+        st.receiveShadow = true;
+        this.landGroup.add(st);
+      }
+      // Path along wide side lawn beside right sliding doors
+      for (let j = 0; j < 7; j++) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.68), stoneMat);
+        st.position.set(flip * 4.95, gY + 0.025, 4.40 - j * 1.15);
+        st.receiveShadow = true;
+        this.landGroup.add(st);
+      }
+    } else {
+      // Twin-House Shared Party Wall Line (dashed sky-blue line along attached boundary for Aspen/Maple)
+      const partyX = partyIsRight ? b.landMaxX : b.landMinX;
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(partyX, gY + 0.06, b.landMinZ - 0.4),
+        new THREE.Vector3(partyX, gY + 0.06, b.landMaxZ + 0.4)
+      ]);
+      const partyLine = new THREE.Line(
+        lineGeo,
+        new THREE.LineDashedMaterial({ color: 0x0284c7, dashSize: 0.45, gapSize: 0.22 })
+      );
+      partyLine.computeLineDistances();
+      this.landGroup.add(partyLine);
+    }
 
     // Subtle 1m engineering grid over plot
     const grid = new THREE.GridHelper(Math.max(b.landW, b.landD) + 4, Math.round(Math.max(b.landW, b.landD) + 4), 0x94a3b8, 0xb8c4d0);
@@ -498,8 +595,8 @@ export class HouseSceneBuilder {
 
     const { w, h, d } = room.size;
 
-    // 1. Floor Slab (skip solid floor over stairwell opening on Floor 2)
-    if (room.roomRole !== 'stairs_top') {
+    // 1. Floor Slab (skip solid floor over stairwell openings on Floor 2)
+    if (room.roomRole !== 'stairs_top' && room.roomRole !== 'stairs_straight_top') {
       const slabH = room.floor === 2 ? ARCH.SLAB_THICKNESS : (room.roomRole === 'carport' || room.roomRole === 'veranda' || room.roomRole === 'wash' ? 0.10 : 0.14);
       const floorMat = this._makeFloorMat(room.floorStyle, w, d);
       const slab = new THREE.Mesh(new THREE.BoxGeometry(w, slabH, d), floorMat);
@@ -507,14 +604,23 @@ export class HouseSceneBuilder {
       slab.receiveShadow = true;
       slab.castShadow = room.floor === 2;
       group.add(slab);
-    } else {
-      // Floor 2 stairwell perimeter safety railing
+    } else if (room.roomRole === 'stairs_top') {
+      // Floor 2 U-stairwell perimeter safety railing
       this._buildStairwellRailing(group, w, d, state.mirrored);
+    } else if (room.roomRole === 'stairs_straight_top') {
+      this._buildStraightStairwellRailing(group, w, d);
     }
 
-    // 2. U-Shaped Stairs inside stairs_f1 room
+    // 2. Stairs (U-Shaped or Straight Wooden Stairs with under-stair storage)
     if (room.roomRole === 'stairs') {
       this._buildUStairs(group, w, d, state.mirrored);
+    } else if (room.roomRole === 'stairs_straight') {
+      this._buildStraightStairs(group, w, d);
+    }
+
+    // 2b. Floor 2 Balcony Railing (Supalai front-right balcony)
+    if (room.roomRole === 'balcony') {
+      this._buildBalconyRailing(group, w, d);
     }
 
     // 3. Veranda Columns + Horizontal White Pergola (ระแนงกันสาดขาวแนวนอน ระหว่างชั้น 1 กับชั้น 2)
@@ -533,7 +639,7 @@ export class HouseSceneBuilder {
     }
 
     // 4. Walls (North -Z, South +Z, West -X, East +X)
-    if (room.walls && room.roomRole !== 'carport' && room.roomRole !== 'veranda' && room.roomRole !== 'wash') {
+    if (room.walls && room.roomRole !== 'carport' && room.roomRole !== 'veranda' && room.roomRole !== 'wash' && room.roomRole !== 'balcony') {
       const wallDefs = [
         { side: 'north', len: w, pos: [0, 0, -d / 2], rotY: 0 },
         { side: 'south', len: w, pos: [0, 0,  d / 2], rotY: 0 },
@@ -826,6 +932,84 @@ export class HouseSceneBuilder {
     group.add(bar1, bar2, glassPanel);
   }
 
+  _buildStraightStairs(group, w, d) {
+    // 16-step straight wooden flight climbing from +d/2 (y=0) toward -d/2 (y=2.90m)
+    const steps = 16;
+    const totalRise = ARCH.FLOOR2_Y;
+    const stepH = totalRise / steps;
+    const treadD = d / steps;
+
+    for (let i = 0; i < steps; i++) {
+      const yTop = (i + 1) * stepH;
+      const sz = d / 2 - (i + 0.5) * treadD;
+      const step = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, stepH, treadD + 0.015), this.mats.stairWood);
+      step.position.set(0, yTop - stepH / 2, sz);
+      step.castShadow = true;
+      step.receiveShadow = true;
+      group.add(step);
+    }
+
+    // Enclosed under-stair storage cabinet tucked under the upper half of the straight flight
+    const storD = d * 0.48;
+    const storH = totalRise * 0.58;
+    const storBox = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, storH, storD), this.mats.intWall);
+    storBox.position.set(0, storH / 2, -d / 2 + storD / 2);
+    const storDoor = new THREE.Mesh(new THREE.BoxGeometry(0.04, Math.min(1.65, storH - 0.1), 0.72), this.mats.trimWhite);
+    storDoor.position.set(-w / 2 + 0.01, Math.min(1.65, storH - 0.1) / 2, -d / 2 + storD * 0.45);
+    group.add(storBox, storDoor);
+
+    // Modern dark steel side handrails rising along flight
+    const railLen = Math.hypot(d, totalRise);
+    const railPitch = Math.atan2(totalRise, d);
+    for (const sx of [-w / 2 + 0.04, w / 2 - 0.04]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.045, railLen), this.mats.metalDark);
+      rail.position.set(sx, totalRise / 2 + 0.88, 0);
+      rail.rotation.x = railPitch;
+      group.add(rail);
+    }
+  }
+
+  _buildStraightStairwellRailing(group, w, d) {
+    const railH = 0.95;
+    for (const sx of [-w / 2 + 0.03, w / 2 - 0.03]) {
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, d), this.mats.metalDark);
+      topBar.position.set(sx, railH, 0);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.02, railH - 0.14, d - 0.08), this.mats.glass);
+      glass.position.set(sx, railH / 2, 0);
+      group.add(topBar, glass);
+    }
+  }
+
+  _buildBalconyRailing(group, w, d) {
+    // Modern grey/white steel balustrade on front, left, and right edges of Floor 2 Balcony
+    const railH = 1.00;
+    const addRailEdge = (len, x, z, rotY) => {
+      const edgeGroup = new THREE.Group();
+      edgeGroup.position.set(x, 0, z);
+      edgeGroup.rotation.y = rotY;
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), this.mats.extDark);
+      topRail.position.set(0, railH, 0);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.03), this.mats.trimWhite);
+      midRail.position.set(0, railH * 0.52, 0);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.04), this.mats.extDark);
+      botRail.position.set(0, 0.12, 0);
+      edgeGroup.add(topRail, midRail, botRail);
+
+      const posts = Math.max(2, Math.round(len / 0.85) + 1);
+      for (let i = 0; i < posts; i++) {
+        const px = -len / 2 + (i * len) / (posts - 1);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, railH, 0.04), this.mats.extDark);
+        post.position.set(px, railH / 2, 0);
+        edgeGroup.add(post);
+      }
+      group.add(edgeGroup);
+    };
+
+    addRailEdge(w, 0, d / 2 - 0.04, 0);
+    addRailEdge(d, -w / 2 + 0.04, 0, Math.PI / 2);
+    addRailEdge(d,  w / 2 - 0.04, 0, Math.PI / 2);
+  }
+
   buildRoof(state) {
     const meta = PRESET_META[state.presetId] || PRESET_META.aspen;
     const rb = meta.roofBox;
@@ -910,7 +1094,72 @@ export class HouseSceneBuilder {
       addRoofCapBar(corners[2], pB);
     }
 
-    // 2. Carport Canopy + WC 1 Roof + Structural Beams & Columns tied to Twin-House Party Wall
+    // 2. Carport Structure: Detached Freestanding Black Steel 4-Post Canopy (Supalai) OR Twin-House Attached Canopy (Aspen/Maple)
+    if (meta.freestandingCarport) {
+      const fc = meta.freestandingCarport;
+      const cpCx = fc.cx * flip;
+      const cpCz = fc.cz;
+      const cpY = fc.y;
+      const colH = cpY - ARCH.CARPORT_Y;
+      const colY = ARCH.CARPORT_Y + colH / 2;
+
+      // Perimeter black steel roof beams
+      const frameFront = new THREE.Mesh(new THREE.BoxGeometry(fc.w, 0.16, 0.12), this.mats.blackSteel);
+      frameFront.position.set(cpCx, cpY, cpCz + fc.d / 2);
+      const frameBack = new THREE.Mesh(new THREE.BoxGeometry(fc.w, 0.16, 0.12), this.mats.blackSteel);
+      frameBack.position.set(cpCx, cpY, cpCz - fc.d / 2);
+      const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, fc.d), this.mats.blackSteel);
+      frameL.position.set(cpCx - fc.w / 2, cpY, cpCz);
+      const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, fc.d), this.mats.blackSteel);
+      frameR.position.set(cpCx + fc.w / 2, cpY, cpCz);
+      this.roofGroup.add(frameFront, frameBack, frameL, frameR);
+
+      // Transverse black steel rafters
+      const rafters = 6;
+      for (let i = 0; i < rafters; i++) {
+        const rx = cpCx - fc.w / 2 + 0.35 + (i * (fc.w - 0.70)) / (rafters - 1);
+        const rafter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, fc.d - 0.12), this.mats.blackSteel);
+        rafter.position.set(rx, cpY + 0.02, cpCz);
+        rafter.castShadow = true;
+        this.roofGroup.add(rafter);
+      }
+
+      // Smoked dark modern roof sheet atop steel frame
+      const sheet = new THREE.Mesh(
+        new THREE.BoxGeometry(fc.w + 0.16, 0.05, fc.d + 0.16),
+        new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.48, metalness: 0.25 })
+      );
+      sheet.position.set(cpCx, cpY + 0.10, cpCz);
+      sheet.castShadow = true;
+      sheet.receiveShadow = true;
+      this.roofGroup.add(sheet);
+
+      // 4 Freestanding Matte-Black Steel Columns anchored to tiled carport pad
+      const postGeo = new THREE.BoxGeometry(0.14, colH, 0.14);
+      const basePlateGeo = new THREE.BoxGeometry(0.24, 0.06, 0.24);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const px = cpCx + sx * (fc.w / 2 - 0.14);
+          const pz = cpCz + sz * (fc.d / 2 - 0.22);
+          const post = new THREE.Mesh(postGeo, this.mats.blackSteel);
+          post.position.set(px, colY, pz);
+          post.castShadow = true;
+          const plate = new THREE.Mesh(basePlateGeo, this.mats.blackSteel);
+          plate.position.set(px, ARCH.CARPORT_Y + 0.03, pz);
+          this.roofGroup.add(post, plate);
+        }
+      }
+
+      // Subtle modern Supalai dark-grey horizontal decorative trim band between Floor 1 and Floor 2 on front facade
+      const decoBand = new THREE.Mesh(new THREE.BoxGeometry(rb.w + 0.14, 0.24, 0.12), this.mats.extDark);
+      decoBand.position.set(roofCx, ARCH.FLOOR2_Y - 0.10, rb.cz + rb.d / 2 + 0.04);
+      this.roofGroup.add(decoBand);
+      return;
+    }
+
+    if (!cr) return;
+
+    // 2. Twin-House Carport Canopy + WC 1 Roof + Structural Beams & Columns tied to Twin-House Party Wall
     const partyX = state.mirrored ? b.landMinX : b.landMaxX;
     const xInner = cr.minX * flip;      // Living/Carport wall edge
     const xF2Edge = cr.f2EdgeX * flip;  // Outer side wall of Floor 2 Walk-in / Bed 2
@@ -1254,6 +1503,42 @@ export class HouseSceneBuilder {
       case 'wardrobe': {
         addBox(w, h, d, 0, h / 2, 0, baseMat);
         addBox(0.02, h - 0.1, 0.02, 0, h / 2, d / 2 + 0.01, darkMat);
+        break;
+      }
+      case 'wardrobe_sliding': {
+        const woodAccent = new THREE.MeshStandardMaterial({ color: 0xb9946e, roughness: 0.55 });
+        addBox(w, h, d * 0.92, 0, h / 2, -d * 0.04, baseMat); // main carcass
+        addBox(w * 0.49, h - 0.06, 0.03, -w * 0.245, h / 2, d / 2 - 0.02, lightMat); // white sliding door
+        addBox(w * 0.49, h - 0.06, 0.03,  w * 0.245, h / 2, d / 2 - 0.04, woodAccent); // warm wood sliding door
+        addBox(0.025, h - 0.08, 0.04, 0, h / 2, d / 2, darkMat); // center track line
+        break;
+      }
+      case 'drawer_console': {
+        addBox(w, h, d, 0, h / 2, 0, baseMat);
+        for (const frac of [0.28, 0.54, 0.80]) {
+          addBox(w * 0.88, 0.02, 0.02, 0, h * frac, d / 2 + 0.01, darkMat);
+          addBox(0.18, 0.025, 0.03, 0, h * (frac - 0.08), d / 2 + 0.015, darkMat);
+        }
+        break;
+      }
+      case 'pendant_lights': {
+        // Ceiling canopy bar + 3 suspension cords + 3 warm glowing dining pendant shades
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0.65, roughness: 0.25 });
+        addBox(w * 0.92, 0.04, 0.08, 0, h - 0.02, 0, darkMat);
+        for (const ox of [-w * 0.34, 0, w * 0.34]) {
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, h - 0.22, 6), darkMat);
+          cord.position.set(ox, h * 0.55, 0);
+          const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.11, 0.16, 14), darkMat);
+          shade.position.set(ox, 0.14, 0);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), bulbMat);
+          bulb.position.set(ox, 0.06, 0);
+          group.add(cord, shade, bulb);
+        }
+        break;
+      }
+      case 'ac': {
+        addBox(w, h, d, 0, h / 2, 0, lightMat);
+        addBox(w * 0.88, 0.045, 0.03, 0, h * 0.25, d / 2 + 0.005, darkMat); // air vent bar
         break;
       }
       case 'vanity': {
