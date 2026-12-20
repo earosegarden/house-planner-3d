@@ -47,7 +47,7 @@ html, body {
 #viewport-container {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 30%, #1a2740 0%, #0b1120 100%);
+  background: linear-gradient(180deg, #b6d6f5 0%, #dceaf7 52%, #e8eef4 100%);
 }
 
 #three-canvas {
@@ -68,29 +68,29 @@ html, body {
 .room-label {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: rgba(15, 23, 42, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.42);
   backdrop-filter: blur(4px);
-  border-radius: 5px;
-  padding: 2px 6px;
+  border-radius: 4px;
+  padding: 1px 5px;
   text-align: center;
   white-space: nowrap;
-  color: #f1f5f9;
-  font-size: 11px;
-  line-height: 1.25;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  color: #f8fafc;
+  font-size: 10px;
+  line-height: 1.15;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 
 .room-label .dim {
   display: block;
-  font-size: 10px;
+  font-size: 9px;
   color: #93c5fd;
   font-weight: 500;
 }
 
 .room-label.highlight-tag {
   border-color: var(--accent);
-  background: rgba(2, 132, 199, 0.85);
+  background: rgba(2, 132, 199, 0.88);
 }
 
 /* Top Bar */

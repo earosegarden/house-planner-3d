@@ -26,12 +26,16 @@ export class MepLayerManager {
 
     this.outletsGroup = new THREE.Group();
     this.outletsGroup.name = 'MEP_Outlets';
+    this.outletsGroup.visible = false;
     this.wifiGroup = new THREE.Group();
     this.wifiGroup.name = 'MEP_WiFi';
+    this.wifiGroup.visible = false;
     this.airflowGroup = new THREE.Group();
     this.airflowGroup.name = 'MEP_Airflow';
+    this.airflowGroup.visible = false;
     this.pipesGroup = new THREE.Group();
     this.pipesGroup.name = 'MEP_Pipes';
+    this.pipesGroup.visible = false;
     this.previewGroup = new THREE.Group();
     this.previewGroup.name = 'MEP_PipePreview';
 
@@ -48,6 +52,21 @@ export class MepLayerManager {
     this.draftPipePoints = [];
 
     this._bindUI();
+  }
+
+  ensureLayerVisible(kind) {
+    const map = {
+      outlet: { group: this.outletsGroup, cbId: 'mep-vis-outlets' },
+      wifi:   { group: this.wifiGroup,    cbId: 'mep-vis-wifi' },
+      ac:     { group: this.airflowGroup, cbId: 'mep-vis-airflow' },
+      fan:    { group: this.airflowGroup, cbId: 'mep-vis-airflow' },
+      pipe:   { group: this.pipesGroup,   cbId: 'mep-vis-pipes' }
+    };
+    const entry = map[kind];
+    if (!entry) return;
+    entry.group.visible = true;
+    const cb = document.getElementById(entry.cbId);
+    if (cb) cb.checked = true;
   }
 
   _clearGroup(g) {
@@ -349,6 +368,7 @@ export class MepLayerManager {
     this.activeTool = tool;
     this.draftPipePoints = [];
     this._updatePipePreview();
+    if (tool) this.ensureLayerVisible(tool);
 
     const banner = document.getElementById('mode-banner');
     const text = document.getElementById('mode-banner-text');

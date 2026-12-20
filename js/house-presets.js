@@ -26,8 +26,8 @@ export const PRESET_META = {
     areaSqm: 137,
     summary: 'บ้านแฝด 2 ชั้น พื้นที่ใช้สอย 137 ตร.ม. จุดเด่นโถงชั้น 1 โปร่งยาวพร้อมครัวปิด ชั้น 2 Master เชื่อม Walk-in กว้างและห้องอเนกประสงค์ (ไม่มีประตูตรงจากโรงจอดรถ)',
     footprint: { minX: -4.05, maxX: 4.05, minZ: -4.30, maxZ: 6.20 },
-    roofBox: { cx: -1.20, cz: -0.05, w: 5.95, d: 8.75, ridgeH: 1.85 },
-    carportRoof: { cx: 2.85, cz: 3.45, w: 2.45, d: 5.50, y: 2.80 }
+    roofBox: { cx: -1.20, cz: -0.05, w: 5.80, d: 8.60, ridgeH: 1.95 },
+    carportRoof: { minX: -1.15, maxX: 4.05, minZ: -1.45, maxZ: 6.20, f2EdgeX: 1.65, y: 2.76 }
   },
   maple: {
     id: 'maple',
@@ -36,8 +36,8 @@ export const PRESET_META = {
     areaSqm: 151,
     summary: 'บ้านแฝด 2 ชั้น พื้นที่ใช้สอย 151 ตร.ม. จุดเด่นมีประตูเข้าบ้านโดยตรงจากโรงจอดรถ ชั้น 2 Master มี Walk-in และห้องน้ำในตัว แยก WC 3 ส่วนกลางชัดเจน',
     footprint: { minX: -4.15, maxX: 4.15, minZ: -4.50, maxZ: 6.10 },
-    roofBox: { cx: -1.05, cz: -0.15, w: 6.45, d: 9.05, ridgeH: 1.95 },
-    carportRoof: { cx: 3.10, cz: 3.35, w: 2.15, d: 5.50, y: 2.80 }
+    roofBox: { cx: -1.05, cz: -0.35, w: 6.30, d: 8.40, ridgeH: 2.00 },
+    carportRoof: { minX: -1.05, maxX: 4.15, minZ: -1.65, maxZ: 6.10, f2EdgeX: 2.05, y: 2.76 }
   }
 };
 

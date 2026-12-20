@@ -21,7 +21,7 @@ class HousePlannerApp {
 
     this.state = loadPresetState(getLastActivePreset());
     this.viewMode = 'full';
-    this.showLabels = true;
+    this.showLabels = false;
     this.saveTimer = null;
 
     // Walk-through state (1.65m eye height)
@@ -54,10 +54,11 @@ class HousePlannerApp {
 
   _initThree() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x0b1120, 0.012);
+    this.scene.background = new THREE.Color(0xd7e6f5);
+    this.scene.fog = new THREE.FogExp2(0xe2ecf6, 0.0055);
 
-    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 180);
-    this.camera.position.set(-11, 11, 14);
+    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.08, 220);
+    this.camera.position.set(-16.5, 12.2, 19.5);
 
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -65,28 +66,33 @@ class HousePlannerApp {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.12;
 
-    // Architectural studio + sunlight rig
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85);
+    // Daylight Architectural Studio Lighting Rig
+    const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+    this.scene.add(ambient);
+
+    const hemi = new THREE.HemisphereLight(0xf8fbff, 0xc8c4b8, 1.20);
+    hemi.position.set(0, 30, 0);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
-    sun.position.set(12, 22, 14);
+    const sun = new THREE.DirectionalLight(0xfffaf0, 1.75);
+    sun.position.set(14, 26, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 60;
-    const d = 16;
+    sun.shadow.camera.far = 75;
+    const d = 19;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0005;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
     this.scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0x93c5fd, 0.42);
-    fill.position.set(-14, 10, -10);
+    const fill = new THREE.DirectionalLight(0xdbeafe, 0.65);
+    fill.position.set(-16, 12, -14);
     this.scene.add(fill);
 
     this.orbitControls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -94,8 +100,8 @@ class HousePlannerApp {
     this.orbitControls.dampingFactor = 0.07;
     this.orbitControls.maxPolarAngle = Math.PI / 2 - 0.03;
     this.orbitControls.minDistance = 2.0;
-    this.orbitControls.maxDistance = 42.0;
-    this.orbitControls.target.set(0, 1.5, 0.5);
+    this.orbitControls.maxDistance = 52.0;
+    this.orbitControls.target.set(0, 2.5, 0.6);
 
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -244,6 +250,7 @@ class HousePlannerApp {
 
     this.sceneBuilder.applyViewMode(mode);
 
+    const b = this.sceneBuilder.computeLandBounds(this.state);
     const walkOverlay = document.getElementById('walk-overlay');
     if (mode === 'walk') {
       this.editor.deselect();
@@ -257,11 +264,11 @@ class HousePlannerApp {
       if (leavingWalk) {
         this.setCameraPreset('iso');
       } else if (mode === 'floor1') {
-        this.camera.position.set(0, 14.5, 4.5);
-        this.orbitControls.target.set(0, 0.4, 0.5);
+        this.camera.position.set(b.landCx, 16.2, b.landCz + 4.8);
+        this.orbitControls.target.set(b.landCx, 0.4, b.landCz + 0.2);
       } else if (mode === 'floor2') {
-        this.camera.position.set(0, 15.5, 4.5);
-        this.orbitControls.target.set(0, ARCH.FLOOR2_Y + 0.4, 0.0);
+        this.camera.position.set(b.landCx, 17.0, b.landCz + 4.8);
+        this.orbitControls.target.set(b.landCx, ARCH.FLOOR2_Y + 0.4, b.landCz - 0.2);
       }
     }
 
@@ -270,22 +277,23 @@ class HousePlannerApp {
 
   setCameraPreset(preset) {
     if (this.viewMode === 'walk') this.setViewMode('full');
+    const b = this.sceneBuilder.computeLandBounds(this.state);
     const flip = this.state.mirrored ? 1 : -1;
     if (preset === 'iso') {
-      this.camera.position.set(flip * 11.5, 11.0, 13.5);
-      this.orbitControls.target.set(0, 1.8, 0.4);
+      this.camera.position.set(b.landCx + flip * 16.0, 12.2, b.landCz + 19.2);
+      this.orbitControls.target.set(b.landCx, 2.7, b.landCz + 0.3);
     } else if (preset === 'front') {
-      this.camera.position.set(0, 4.8, 17.5);
-      this.orbitControls.target.set(0, 2.4, 0);
+      this.camera.position.set(b.landCx, 5.2, b.landCz + 21.0);
+      this.orbitControls.target.set(b.landCx, 2.8, b.landCz);
     } else if (preset === 'back') {
-      this.camera.position.set(0, 5.5, -17.5);
-      this.orbitControls.target.set(0, 2.2, 0);
+      this.camera.position.set(b.landCx, 6.0, b.landCz - 21.0);
+      this.orbitControls.target.set(b.landCx, 2.6, b.landCz);
     } else if (preset === 'side') {
-      this.camera.position.set(flip * 17.0, 6.0, 0.5);
-      this.orbitControls.target.set(0, 2.0, 0.5);
+      this.camera.position.set(b.landCx + flip * 21.0, 6.4, b.landCz + 0.5);
+      this.orbitControls.target.set(b.landCx, 2.6, b.landCz + 0.5);
     } else if (preset === 'top') {
-      this.camera.position.set(0, 21.0, 0.01);
-      this.orbitControls.target.set(0, 0, 0.5);
+      this.camera.position.set(b.landCx, 24.0, b.landCz + 0.01);
+      this.orbitControls.target.set(b.landCx, 0, b.landCz);
     }
     this.orbitControls.update();
   }
