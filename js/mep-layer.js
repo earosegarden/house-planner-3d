@@ -52,6 +52,40 @@ export class MepLayerManager {
     this.draftPipePoints = [];
 
     this._bindUI();
+    this.resetOverlayVisibility();
+  }
+
+  /**
+   * Strictly force all MEP overlays OFF and uncheck all layer switches in the UI.
+   * Called on initial load, preset switch, reset, and JSON import.
+   */
+  resetOverlayVisibility() {
+    this.outletsGroup.visible = false;
+    this.wifiGroup.visible = false;
+    this.airflowGroup.visible = false;
+    this.pipesGroup.visible = false;
+
+    for (const id of ['mep-vis-all', 'mep-vis-outlets', 'mep-vis-wifi', 'mep-vis-airflow', 'mep-vis-pipes']) {
+      const cb = document.getElementById(id);
+      if (cb) {
+        cb.checked = false;
+        cb.indeterminate = false;
+      }
+    }
+  }
+
+  _syncMasterCheckbox() {
+    const master = document.getElementById('mep-vis-all');
+    if (!master) return;
+    const states = [
+      this.outletsGroup.visible,
+      this.wifiGroup.visible,
+      this.airflowGroup.visible,
+      this.pipesGroup.visible
+    ];
+    const onCount = states.filter(Boolean).length;
+    master.checked = onCount === states.length;
+    master.indeterminate = onCount > 0 && onCount < states.length;
   }
 
   ensureLayerVisible(kind) {
@@ -67,6 +101,7 @@ export class MepLayerManager {
     entry.group.visible = true;
     const cb = document.getElementById(entry.cbId);
     if (cb) cb.checked = true;
+    this._syncMasterCheckbox();
   }
 
   _clearGroup(g) {
@@ -551,18 +586,36 @@ export class MepLayerManager {
   }
 
   _bindUI() {
-    // Layer visibility toggles
+    // Master MEP overlay toggle (strictly OFF by default until user enables)
+    document.getElementById('mep-vis-all')?.addEventListener('change', (ev) => {
+      const next = !!ev.target.checked;
+      this.outletsGroup.visible = next;
+      this.wifiGroup.visible = next;
+      this.airflowGroup.visible = next;
+      this.pipesGroup.visible = next;
+      for (const id of ['mep-vis-outlets', 'mep-vis-wifi', 'mep-vis-airflow', 'mep-vis-pipes']) {
+        const cb = document.getElementById(id);
+        if (cb) cb.checked = next;
+      }
+      ev.target.indeterminate = false;
+    });
+
+    // Individual layer visibility toggles
     document.getElementById('mep-vis-outlets')?.addEventListener('change', (ev) => {
       this.outletsGroup.visible = ev.target.checked;
+      this._syncMasterCheckbox();
     });
     document.getElementById('mep-vis-wifi')?.addEventListener('change', (ev) => {
       this.wifiGroup.visible = ev.target.checked;
+      this._syncMasterCheckbox();
     });
     document.getElementById('mep-vis-airflow')?.addEventListener('change', (ev) => {
       this.airflowGroup.visible = ev.target.checked;
+      this._syncMasterCheckbox();
     });
     document.getElementById('mep-vis-pipes')?.addEventListener('change', (ev) => {
       this.pipesGroup.visible = ev.target.checked;
+      this._syncMasterCheckbox();
     });
 
     // Wall attenuation selector for Wi-Fi

@@ -43,12 +43,13 @@ export const PRESET_META = {
     id: 'supalai',
     detached: true,
     title: 'Supalai 138 (58.2 ตร.ว.)',
-    subtitle: 'บ้านเดี่ยว 4 นอน, 3 น้ำ, 3 จอด',
+    subtitle: 'บ้านเดี่ยว 4 นอน, 3 น้ำ, 2–3 จอด',
     areaSqm: 138,
-    summary: 'บ้านเดี่ยว 2 ชั้น ศุภาลัย พาร์ควิลล์ 2 บางนา-เทพารักษ์ (T-156609) ที่ดินใหญ่ 58.2 ตร.ว. 4 ด้านโปร่ง สนามหญ้าขวา 4.9m พร้อมโรงรถโครงเหล็กดำแยกอิสระ ห้องนอนชั้นล่าง ครัวบิวท์อิน 2 ฝั่ง และแอร์ 3 เครื่อง',
-    footprint: { minX: -3.75, maxX: 3.85, minZ: -4.60, maxZ: 4.60 },
-    roofBox: { cx: 0.05, cz: 0.00, w: 7.65, d: 9.25, ridgeH: 2.15 },
-    freestandingCarport: { cx: -2.85, cz: 7.20, w: 5.40, d: 4.90, y: 2.72 }
+    summary: 'บ้านเดี่ยว 2 ชั้น ศุภาลัย พาร์ควิลล์ 2 บางนา-เทพารักษ์ (T-156609) ที่ดิน 58.2 ตร.ว. 4 ด้านโปร่ง สนามหญ้าขวาพร้อมทางเดินหิน โรงรถโครงเหล็กดำ 4 เสา ห้องนอนชั้นล่าง โถง Living+Dining กว้าง ครัวปิดหลังบ้าน และ Master เชื่อมระเบียงหน้าบ้าน + WC 2 ส่วนตัว',
+    footprint: { minX: -4.40, maxX: 3.60, minZ: -4.30, maxZ: 4.60 },
+    roofBox: { cx: 0.10, cz: 0.15, w: 7.05, d: 8.95, ridgeH: 2.15 },
+    bumpoutRoof: { cx: -3.90, cz: -0.10, w: 1.05, d: 2.25 },
+    freestandingCarport: { cx: -2.75, cz: 7.50, w: 5.30, d: 5.10, y: 2.72 }
   }
 };
 
@@ -621,141 +622,122 @@ function buildSupalaiPreset() {
     // --- FLOOR 1 ---
     makeRoom({
       id: 'sup_bed4', name: 'Bedroom 4 (ห้องนอนชั้นล่าง)', floor: 1, floorStyle: 'tile1',
-      cx: -2.15, cz: 3.00, w: 3.20, d: 3.20,
+      cx: -1.80, cz: 2.60, w: 3.20, d: 3.20,
       walls: {
         south: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.60, height: 1.35, sill: 0.75 }] },
         west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.50, height: 1.35, sill: 0.75 }] },
-        east:  { kind: 'int', openings: [{ type: 'door', offset: -0.80, width: 0.85, height: 2.00, sill: 0 }] },
+        east:  { kind: 'int', openings: [{ type: 'door', offset: 1.05, width: 0.85, height: 2.00, sill: 0 }] },
         north: { kind: 'int', openings: [] }
       }
     }),
     makeRoom({
-      id: 'sup_living', name: 'Living + Dining', floor: 1, floorStyle: 'tile1',
-      cx: 1.95, cz: 1.00, w: 3.80, d: 7.20,
+      id: 'sup_wc1', name: 'WC 1 (ห้องน้ำชั้น 1)', floor: 1, floorStyle: 'bath',
+      cx: -3.60, cz: -0.10, w: 1.60, d: 2.20,
       walls: {
-        south: { kind: 'ext', openings: [{ type: 'sliding', offset: 0.15, width: 2.40, height: 2.15, sill: 0 }] },
-        east: {
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.70, height: 0.55, sill: 1.70 }] },
+        south: { kind: 'ext', openings: [] },
+        north: { kind: 'ext', openings: [] },
+        east:  { kind: 'int', openings: [{ type: 'door', offset: -0.55, width: 0.75, height: 2.00, sill: 0 }] }
+      }
+    }),
+    makeRoom({
+      id: 'sup_stairs_f1', name: 'บันได L/U ขึ้นชั้น 2', floor: 1, roomRole: 'stairs_supalai', floorStyle: 'tile1',
+      cx: -1.50, cz: -0.10, w: 2.60, d: 2.20,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sup_kitchen', name: 'ครัวปิด (Kitchen)', floor: 1, floorStyle: 'tile1',
+      cx: -1.80, cz: -2.75, w: 3.20, d: 3.10,
+      walls: {
+        north: {
           kind: 'ext',
           openings: [
-            { type: 'sliding', offset: 1.75, width: 2.10, height: 2.25, sill: 0 },
-            { type: 'sliding', offset: -1.65, width: 2.10, height: 2.25, sill: 0 }
+            { type: 'window', offset: -0.55, width: 1.30, height: 1.00, sill: 1.10 },
+            { type: 'door', offset: 0.95, width: 0.85, height: 2.00, sill: 0 }
           ]
         },
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.10, height: 1.00, sill: 1.10 }] },
+        south: { kind: 'int', openings: [] },
+        east:  { kind: 'int', openings: [{ type: 'door', offset: 0, width: 0.90, height: 2.00, sill: 0 }] }
+      }
+    }),
+    makeRoom({
+      id: 'sup_wash', name: 'ลานซักล้างหลังบ้าน (Wash)', floor: 1, roomRole: 'wash', floorStyle: 'exterior',
+      cx: -1.80, cz: -4.95, w: 3.20, d: 1.30, y: ARCH.VERANDA_Y, h: 0.14, collider: false
+    }),
+    makeRoom({
+      id: 'sup_veranda', name: 'เฉลียงหน้าบ้าน', floor: 1, roomRole: 'supalai_veranda', floorStyle: 'exterior', showLabel: false,
+      cx: 1.90, cz: 4.80, w: 3.40, d: 1.20, y: ARCH.VERANDA_Y, h: 0.14, collider: false
+    }),
+    makeRoom({
+      id: 'sup_living', name: 'Living (รับแขก)', floor: 1, floorStyle: 'tile1',
+      cx: 1.70, cz: 2.25, w: 3.80, d: 3.90,
+      walls: {
+        south: { kind: 'ext', openings: [{ type: 'sliding', offset: 0.25, width: 2.40, height: 2.15, sill: 0 }] },
+        east:  { kind: 'ext', openings: [{ type: 'sliding', offset: 0, width: 2.10, height: 2.20, sill: 0 }] },
         west:  'none',
         north: 'none'
       }
     }),
     makeRoom({
-      id: 'sup_dining_rear', name: 'โซนทานอาหารหลัง', floor: 1, floorStyle: 'tile1', showLabel: false,
-      cx: 1.15, cz: -3.60, w: 5.40, d: 2.00,
+      id: 'sup_dining', name: 'Dining (ทานอาหาร)', floor: 1, floorStyle: 'tile1',
+      cx: 1.70, cz: -2.00, w: 3.80, d: 4.60,
       walls: {
-        north: {
-          kind: 'ext',
-          openings: [
-            { type: 'window', offset: 1.10, width: 1.80, height: 1.40, sill: 0.75 },
-            { type: 'door', offset: -1.45, width: 0.85, height: 2.00, sill: 0 }
-          ]
-        },
-        east:  { kind: 'ext', openings: [] },
+        east:  { kind: 'ext', openings: [{ type: 'sliding', offset: 0.30, width: 2.20, height: 2.20, sill: 0 }] },
+        north: { kind: 'ext', openings: [{ type: 'sliding', offset: 0, width: 2.20, height: 2.10, sill: 0 }] },
         west:  'none',
         south: 'none'
       }
     }),
     makeRoom({
-      id: 'sup_hall_f1', name: 'โถงกลางชั้น 1', floor: 1, floorStyle: 'tile1', showLabel: false,
-      cx: -1.35, cz: 0.10, w: 1.60, d: 2.60,
-      walls: {}
-    }),
-    makeRoom({
-      id: 'sup_stairs_f1', name: 'บันไดไม้ตรง + เก็บของ', floor: 1, roomRole: 'stairs_straight', floorStyle: 'tile1',
-      cx: 0.00, cz: -0.30, w: 1.10, d: 3.40,
-      walls: {}
-    }),
-    makeRoom({
-      id: 'sup_wc1', name: 'WC 1 (ห้องน้ำชั้น 1)', floor: 1, floorStyle: 'bath',
-      cx: -2.95, cz: -0.10, w: 1.60, d: 2.20,
-      walls: {
-        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.65, height: 0.55, sill: 1.70 }] },
-        east:  { kind: 'int', openings: [{ type: 'door', offset: 0.35, width: 0.75, height: 2.00, sill: 0 }] },
-        north: { kind: 'int', openings: [] },
-        south: 'none'
-      }
-    }),
-    makeRoom({
-      id: 'sup_kitchen', name: 'ครัวปิด (Galley Kitchen)', floor: 1, floorStyle: 'tile1',
-      cx: -2.65, cz: -2.90, w: 2.20, d: 3.40,
-      walls: {
-        north: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.25, height: 1.00, sill: 1.10 }] },
-        west:  { kind: 'ext', openings: [{ type: 'window', offset: -0.30, width: 1.20, height: 1.00, sill: 1.10 }] },
-        east:  { kind: 'int', openings: [{ type: 'door', offset: 0.90, width: 0.85, height: 2.00, sill: 0 }] },
-        south: 'none'
-      }
-    }),
-    makeRoom({
-      id: 'sup_wash', name: 'ลานซักล้างหลังบ้าน (Wash)', floor: 1, roomRole: 'wash', floorStyle: 'exterior',
-      cx: -1.95, cz: -5.25, w: 3.60, d: 1.30, y: ARCH.VERANDA_Y, h: 0.14, collider: false
-    }),
-    makeRoom({
-      id: 'sup_carport', name: 'โรงจอดรถโครงเหล็กดำ (3 จอด)', floor: 1, roomRole: 'carport', floorStyle: 'carport_stripe',
-      cx: -2.85, cz: 7.15, w: 5.50, d: 5.10, y: ARCH.CARPORT_Y, h: 0.10, collider: false
+      id: 'sup_carport', name: 'โรงจอดรถโครงเหล็กดำ (2–3 จอด)', floor: 1, roomRole: 'carport', floorStyle: 'carport_stripe',
+      cx: -2.75, cz: 7.50, w: 5.30, d: 5.10, y: ARCH.CARPORT_Y, h: 0.10, collider: false
     }),
 
     // --- FLOOR 2 ---
     makeRoom({
-      id: 'sup_master', name: 'Master Bedroom + Walk-in', floor: 2, floorStyle: 'wood2',
-      cx: 0.05, cz: 2.70, w: 7.40, d: 3.80,
+      id: 'sup_master_left', name: 'Master Bedroom (โซนเตียง)', floor: 2, floorStyle: 'wood2',
+      cx: -1.60, cz: 2.80, w: 3.60, d: 3.60,
+      walls: {
+        south: { kind: 'ext', openings: [{ type: 'window', offset: -0.15, width: 2.20, height: 1.55, sill: 0.60 }] },
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.25, height: 1.35, sill: 0.75 }] },
+        east:  { kind: 'int', openings: [{ type: 'open', offset: 0.90, width: 1.45, height: 2.30, sill: 0 }] },
+        north: { kind: 'int', openings: [{ type: 'door', offset: 1.20, width: 0.90, height: 2.00, sill: 0 }] }
+      }
+    }),
+    makeRoom({
+      id: 'sup_master_right', name: 'Master (แต่งตัว / ทำงาน)', floor: 2, floorStyle: 'wood2',
+      cx: 1.90, cz: 3.15, w: 3.40, d: 2.90,
       walls: {
         south: {
           kind: 'ext',
           openings: [
-            { type: 'window', offset: -2.05, width: 2.10, height: 1.55, sill: 0.60 },
-            { type: 'sliding', offset: 1.85, width: 2.20, height: 2.15, sill: 0 }
+            { type: 'window', offset: -1.10, width: 0.48, height: 1.95, sill: 0.20 },
+            { type: 'sliding', offset: 0.35, width: 2.00, height: 2.15, sill: 0 }
           ]
         },
-        west: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.30, height: 1.35, sill: 0.75 }] },
-        east: {
-          kind: 'ext',
-          openings: [
-            { type: 'window', offset: -1.10, width: 0.52, height: 1.75, sill: 0.45 },
-            { type: 'window', offset:  1.10, width: 0.52, height: 1.75, sill: 0.45 }
-          ]
-        },
-        north: {
-          kind: 'int',
-          openings: [
-            { type: 'door', offset: -2.75, width: 0.78, height: 2.00, sill: 0 },
-            { type: 'door', offset:  1.10, width: 0.90, height: 2.00, sill: 0 }
-          ]
-        }
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.20, height: 1.35, sill: 0.75 }] },
+        north: { kind: 'int', openings: [{ type: 'door', offset: 0.55, width: 0.78, height: 2.00, sill: 0 }] },
+        west:  'none'
       }
     }),
     makeRoom({
       id: 'sup_balcony', name: 'ระเบียงหน้าบ้าน (Balcony)', floor: 2, roomRole: 'balcony', floorStyle: 'exterior',
-      cx: 2.05, cz: 5.10, w: 3.40, d: 1.00, y: F2 - 0.03, h: 1.05, collider: false
+      cx: 1.90, cz: 5.05, w: 3.40, d: 0.90, y: F2 - 0.03, h: 1.05, collider: false
     }),
     makeRoom({
       id: 'sup_wc2', name: 'WC 2 (Master Ensuite)', floor: 2, floorStyle: 'bath',
-      cx: -2.85, cz: -0.30, w: 1.80, d: 2.20,
+      cx: 2.50, cz: 0.90, w: 2.20, d: 1.60,
       walls: {
-        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.70, height: 0.60, sill: 1.65 }] },
-        east:  { kind: 'int', openings: [] },
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.70, height: 0.60, sill: 1.65 }] },
+        west:  { kind: 'int', openings: [] },
         north: { kind: 'int', openings: [] },
         south: 'none'
       }
     }),
     makeRoom({
-      id: 'sup_hall_f2', name: 'โถงชั้น 2', floor: 2, floorStyle: 'wood2', showLabel: false,
-      cx: 0.05, cz: -0.30, w: 4.00, d: 2.20,
-      walls: {}
-    }),
-    makeRoom({
-      id: 'sup_stairs_f2', name: 'โถงบันไดตรง (DN)', floor: 2, roomRole: 'stairs_straight_top', floorStyle: 'wood2', showLabel: false,
-      cx: 0.00, cz: -0.60, w: 1.10, d: 2.80,
-      walls: {}
-    }),
-    makeRoom({
       id: 'sup_wc3', name: 'WC 3 (ห้องน้ำรวมชั้น 2)', floor: 2, floorStyle: 'bath',
-      cx: 2.95, cz: -0.30, w: 1.80, d: 2.20,
+      cx: 2.50, cz: -0.70, w: 2.20, d: 1.60,
       walls: {
         east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.70, height: 0.60, sill: 1.65 }] },
         west:  { kind: 'int', openings: [{ type: 'door', offset: 0, width: 0.75, height: 2.00, sill: 0 }] },
@@ -764,101 +746,141 @@ function buildSupalaiPreset() {
       }
     }),
     makeRoom({
-      id: 'sup_bed3', name: 'Bedroom 3 (ห้องมุมหลังซ้าย)', floor: 2, floorStyle: 'wood2',
-      cx: -2.15, cz: -3.00, w: 3.20, d: 3.20,
+      id: 'sup_stair_landing_f2', name: 'โถงชานพักบันได', floor: 2, floorStyle: 'wood2',
+      cx: -3.60, cz: -0.10, w: 1.60, d: 2.20,
+      walls: {
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.50, height: 1.95, sill: 0.40 }] },
+        south: { kind: 'ext', openings: [] },
+        north: { kind: 'ext', openings: [] },
+        east:  'none'
+      }
+    }),
+    makeRoom({
+      id: 'sup_stairs_f2', name: 'โถงบันได (DN)', floor: 2, roomRole: 'stairs_supalai_top', floorStyle: 'wood2', showLabel: false,
+      cx: -1.80, cz: -0.10, w: 2.00, d: 2.20,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sup_hall_f2', name: 'โถงกลางชั้น 2', floor: 2, floorStyle: 'wood2', showLabel: false,
+      cx: 0.30, cz: -0.10, w: 2.20, d: 2.20,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sup_hall_f2_front', name: 'โถงหน้า Master', floor: 2, floorStyle: 'wood2', showLabel: false,
+      cx: 0.80, cz: 1.35, w: 1.20, d: 0.70,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sup_hall_f2_back', name: 'โถงหน้า Bed 2', floor: 2, floorStyle: 'wood2', showLabel: false,
+      cx: 0.75, cz: -1.35, w: 1.30, d: 0.30,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sup_bed3', name: 'Bedroom 3 (หลังซ้าย)', floor: 2, floorStyle: 'wood2',
+      cx: -1.65, cz: -2.75, w: 3.50, d: 3.10,
       walls: {
         west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.45, height: 1.35, sill: 0.80 }] },
         north: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.45, height: 1.35, sill: 0.80 }] },
         east:  { kind: 'int', openings: [] },
-        south: { kind: 'int', openings: [{ type: 'door', offset: 0.95, width: 0.85, height: 2.00, sill: 0 }] }
+        south: { kind: 'int', openings: [{ type: 'door', offset: 1.20, width: 0.85, height: 2.00, sill: 0 }] }
       }
     }),
     makeRoom({
       id: 'sup_bed2', name: 'Bedroom 2 (หลังขวา)', floor: 2, floorStyle: 'wood2',
-      cx: 2.25, cz: -3.00, w: 3.20, d: 3.20,
+      cx: 1.85, cz: -2.90, w: 3.50, d: 2.80,
       walls: {
         north: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.50, height: 1.35, sill: 0.80 }] },
-        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.30, height: 1.35, sill: 0.80 }] },
-        west:  { kind: 'int', openings: [] },
-        south: { kind: 'int', openings: [{ type: 'door', offset: -0.95, width: 0.85, height: 2.00, sill: 0 }] }
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.35, height: 1.35, sill: 0.80 }] },
+        south: { kind: 'int', openings: [{ type: 'door', offset: -1.15, width: 0.85, height: 2.00, sill: 0 }] },
+        west:  'none'
       }
     })
   ];
 
   const furniture = [
-    // Floor 1 Living + Dining (sample sofa/TV/dining + included drawer console, pendant lights, AC)
-    makeFurn('f_s_sofa',    'โซฟา 3 ที่นั่ง (Living)',         'sofa',            1,  0.90, F1,  2.75, 2.20, 0.85, 0.90,  90, '#475569'),
-    makeFurn('f_s_coffee',  'โต๊ะกลางรับแขก',                  'coffee_table',    1,  1.95, F1,  2.75, 0.95, 0.42, 0.55,   0, '#94a3b8'),
-    makeFurn('f_s_tv',      'ชั้นวางทีวี + TV',                'tv_console',      1,  3.35, F1,  2.75, 1.75, 1.35, 0.42, -90, '#334155'),
-    makeFurn('f_s_dining',  'โต๊ะทานข้าว 4–6 ที่นั่ง',         'dining',          1,  2.05, F1, -1.65, 1.55, 0.76, 0.95,   0, '#a1887f'),
-    makeFurn('f_s_pendant', 'โคมไฟห้อย Dining 3 ดวง',          'pendant_lights',  1,  2.05, F1 + 1.85, -1.65, 1.15, 0.85, 0.22, 0, '#1e293b', false),
-    makeFurn('f_s_drawer',  'ตู้ลิ้นชักไม้โซน Dining',          'drawer_console',  1,  1.25, F1, -4.15, 1.45, 0.82, 0.45,   0, '#b08968'),
-    makeFurn('f_s_ac_f1',   'แอร์ติดผนัง โซน Dining (ของแถม)', 'ac',              1,  3.62, F1 + 2.30, -1.55, 0.95, 0.30, 0.24, -90, '#f8fafc', false),
+    // Floor 1 Bedroom 4 (bed against left wall -X, desk against back wall -Z)
+    makeFurn('f_s_bed4',    'เตียง 5 ฟุต (Bed 4)',              'bed',             1, -2.30, F1,  3.15, 1.55, 0.98, 2.00,  90, '#cbd5e1'),
+    makeFurn('f_s_desk4',   'โต๊ะทำงาน (Bed 4)',                'desk',            1, -2.10, F1,  1.45, 1.25, 0.76, 0.60,   0, '#8d6e63'),
 
-    // Floor 1 Bedroom 4
-    makeFurn('f_s_bed4',    'เตียง 3.5–5 ฟุต (Bed 4)',         'bed',             1, -2.55, F1,  3.15, 1.55, 0.98, 2.00,  90, '#cbd5e1'),
+    // Floor 1 Living (Front-Right: L-sofa against right wall +X, TV wall against left wall -X shared with Bed 4)
+    makeFurn('f_s_sofa',    'โซฟาตัว L (Living)',               'sofa_l',          1,  2.65, F1,  2.75, 2.35, 0.85, 1.55, -90, '#475569'),
+    makeFurn('f_s_coffee',  'โต๊ะกลางรับแขก',                   'coffee_table',    1,  1.50, F1,  2.80, 0.95, 0.42, 0.55,   0, '#94a3b8'),
+    makeFurn('f_s_tv',      'ชั้นวางทีวี + TV 65"',             'tv_console',      1,  0.12, F1,  2.95, 1.80, 1.38, 0.42,  90, '#334155'),
 
-    // Floor 1 Galley Kitchen (Built-in counters BOTH left and right sides + black stone top + grey wood cabinets)
-    makeFurn('f_s_kcount_l','ครัวบิวท์อินฝั่งซ้าย (ซิงก์)',      'kitchen_counter', 1, -3.38, F1, -2.95, 2.75, 0.88, 0.60,  90, '#cbd5e1'),
-    makeFurn('f_s_kcount_r','ครัวบิวท์อินฝั่งขวา (เตาแก๊ส)',    'kitchen_counter', 1, -1.92, F1, -3.25, 2.10, 0.88, 0.60, -90, '#cbd5e1'),
-    makeFurn('f_s_fridge',  'ตู้เย็น 2 ประตู',                  'fridge',          1, -1.98, F1, -1.55, 0.72, 1.76, 0.70, -90, '#64748b'),
+    // Floor 1 Dining (Back-Right: 6-seater dining table + pendant lights + drawer console + AC)
+    makeFurn('f_s_dining',  'โต๊ะอาหาร 6 ที่นั่ง',              'dining',          1,  1.75, F1, -1.95, 1.85, 0.76, 0.95,  90, '#a1887f'),
+    makeFurn('f_s_pendant', 'โคมไฟห้อย Dining 3 ดวง',           'pendant_lights',  1,  1.75, F1 + 1.85, -1.95, 1.20, 0.85, 0.22, 90, '#1e293b', false),
+    makeFurn('f_s_drawer',  'ตู้ลิ้นชักไม้โซน Dining',           'drawer_console',  1,  0.15, F1, -3.55, 1.25, 0.82, 0.42,  90, '#b08968'),
+    makeFurn('f_s_ac_f1',   'แอร์ติดผนัง โซน Dining',           'ac',              1,  3.38, F1 + 2.32, -0.45, 0.95, 0.30, 0.24, -90, '#f8fafc', false),
 
-    // Floor 1 Wash & WC 1 (open shower corner — NO glass partition)
-    makeFurn('f_s_washer',  'เครื่องซักผ้า (ลานซักล้าง)',       'washer',          1, -2.85, ARCH.VERANDA_Y, -5.15, 0.65, 0.85, 0.65, 0, '#e2e8f0'),
-    makeFurn('f_s_wc1_t',   'ชักโครก WC 1',                    'toilet',          1, -3.35, F1,  0.30, 0.44, 0.78, 0.68,  90, '#f8fafc'),
-    makeFurn('f_s_wc1_s',   'อ่างล้างหน้า WC 1',                'sink_vanity',     1, -2.60, F1,  0.70, 0.55, 0.85, 0.44, 180, '#f1f5f9'),
+    // Floor 1 Kitchen (2-sided counters: Sink+Stove along back wall -Z, Fridge+Counter along stair wall +Z)
+    makeFurn('f_s_kcount_b','เคาน์เตอร์ครัวฝั่งหลัง (ซิงก์+เตา)', 'kitchen_counter', 1, -2.35, F1, -3.92, 1.95, 0.88, 0.62,   0, '#cbd5e1'),
+    makeFurn('f_s_kcount_f','เคาน์เตอร์ฝั่งติดบันได',            'kitchen_counter', 1, -2.50, F1, -1.58, 1.55, 0.88, 0.60, 180, '#cbd5e1'),
+    makeFurn('f_s_fridge',  'ตู้เย็น 2 ประตู',                  'fridge',          1, -1.25, F1, -1.62, 0.74, 1.78, 0.70, 180, '#64748b'),
 
-    // Floor 1 Cars under Freestanding Black Steel Carport (2 cars parked + room for 3rd tandem car)
-    makeFurn('f_s_car1',    'รถยนต์คันที่ 1 (Sedan)',           'car',             0, -4.05, ARCH.CARPORT_Y, 7.15, 1.82, 1.46, 4.45, 0, '#334155'),
-    makeFurn('f_s_car2',    'รถยนต์คันที่ 2 (SUV)',             'car',             0, -1.65, ARCH.CARPORT_Y, 7.15, 1.88, 1.62, 4.55, 0, '#64748b'),
+    // Floor 1 Wash & WC 1 (open shower corner, sink, toilet)
+    makeFurn('f_s_washer',  'เครื่องซักผ้า (ลานซักล้าง)',        'washer',          1, -2.75, ARCH.VERANDA_Y, -4.85, 0.65, 0.85, 0.65, 0, '#e2e8f0'),
+    makeFurn('f_s_wc1_s',   'อ่างล้างหน้า WC 1',                'sink_vanity',     1, -3.95, F1,  0.55, 0.55, 0.85, 0.44,  90, '#f1f5f9'),
+    makeFurn('f_s_wc1_t',   'ชักโครก WC 1',                     'toilet',          1, -3.95, F1, -0.15, 0.44, 0.78, 0.68,  90, '#f8fafc'),
+    makeFurn('f_s_wc1_sh',  'มุมอาบน้ำ WC 1',                   'shower',          1, -3.60, F1, -0.82, 1.25, 1.90, 0.65, 180, '#93c5fd', false),
 
-    // Floor 2 Master Bedroom (6ft wood bed right wall + sliding white/wood wardrobe in Walk-in left + AC)
-    makeFurn('f_s_bed6',    'โครงเตียงไม้ 6 ฟุต (Master)',      'bed',             2,  2.55, F2,  2.70, 1.90, 1.05, 2.10, -90, '#b08968'),
-    makeFurn('f_s_ward_m',  'ตู้เสื้อผ้าบานเลื่อนขาว-ไม้ (Master)','wardrobe_sliding',2,-3.28, F2,  2.65, 2.40, 2.25, 0.60,  90, '#e5e0d8'),
-    makeFurn('f_s_ac_m',    'แอร์ติดผนัง Master (ของแถม)',      'ac',              2,  0.05, F2 + 2.30,  1.02, 0.95, 0.30, 0.24,   0, '#f8fafc', false),
+    // Floor 1 Cars under Freestanding Black Steel Carport
+    makeFurn('f_s_car1',    'รถยนต์คันที่ 1 (Sedan)',            'car',             0, -3.95, ARCH.CARPORT_Y, 7.50, 1.82, 1.46, 4.45, 0, '#334155'),
+    makeFurn('f_s_car2',    'รถยนต์คันที่ 2 (SUV)',              'car',             0, -1.55, ARCH.CARPORT_Y, 7.50, 1.88, 1.62, 4.55, 0, '#64748b'),
 
-    // Floor 2 WC 2 (Master Ensuite with glass shower partition)
-    makeFurn('f_s_wc2_t',   'ชักโครก WC 2',                    'toilet',          2, -3.35, F2, -0.10, 0.44, 0.78, 0.68,  90, '#f8fafc'),
-    makeFurn('f_s_wc2_s',   'อ่างล้างหน้า WC 2',                'sink_vanity',     2, -2.35, F2, -0.10, 0.60, 0.85, 0.45, -90, '#f1f5f9'),
-    makeFurn('f_s_wc2_sh',  'ฉากกระจกอาบน้ำ WC 2',              'shower',          2, -2.85, F2, -0.92, 1.55, 2.00, 0.85,   0, '#93c5fd', false),
+    // Floor 2 Master Left (6ft bed headboard against left wall -X, TV console on center divider wall)
+    makeFurn('f_s_bed6',    'โครงเตียงไม้ 6 ฟุต (Master)',       'bed',             2, -2.25, F2,  2.95, 1.90, 1.05, 2.10,  90, '#b08968'),
+    makeFurn('f_s_mtv',     'ชั้นวางทีวี Master',                'tv_console',      2, -0.12, F2,  3.25, 1.50, 1.30, 0.38, -90, '#334155'),
+    makeFurn('f_s_ac_m',    'แอร์ติดผนัง Master',                'ac',              2, -1.60, F2 + 2.32,  1.20, 0.95, 0.30, 0.24,   0, '#f8fafc', false),
 
-    // Floor 2 WC 3 (Shared Bath with glass shower partition)
-    makeFurn('f_s_wc3_t',   'ชักโครก WC 3',                    'toilet',          2,  3.45, F2, -0.10, 0.44, 0.78, 0.68, -90, '#f8fafc'),
-    makeFurn('f_s_wc3_s',   'อ่างล้างหน้า WC 3',                'sink_vanity',     2,  2.45, F2,  0.30, 0.60, 0.85, 0.45,  90, '#f1f5f9'),
-    makeFurn('f_s_wc3_sh',  'ฉากกระจกอาบน้ำ WC 3',              'shower',          2,  2.95, F2, -0.92, 1.55, 2.00, 0.85,   0, '#93c5fd', false),
+    // Floor 2 Master Right (Dressing/Wardrobe + Desk/Vanity facing Balcony & WC 2)
+    makeFurn('f_s_ward_m',  'ตู้เสื้อผ้าบานเลื่อนขาว-ไม้ (Master)','wardrobe_sliding',2,  0.58, F2,  3.25, 2.00, 2.25, 0.58,  90, '#e5e0d8'),
+    makeFurn('f_s_desk_m',  'โต๊ะทำงาน/เครื่องแป้ง Master',      'desk',            2,  3.12, F2,  3.15, 1.35, 0.76, 0.60, -90, '#a1887f'),
 
-    // Floor 2 Bedroom 2 (Back-Right + included sliding wardrobe & AC)
-    makeFurn('f_s_bed2',    'เตียง 5 ฟุต (Bed 2)',             'bed',             2,  2.55, F2, -3.20, 1.60, 1.00, 2.05, -90, '#bfdbfe'),
-    makeFurn('f_s_ward_2',  'ตู้เสื้อผ้าบานเลื่อนขาว-ไม้ (Bed 2)','wardrobe_sliding',2, 1.05, F2, -3.25, 1.80, 2.20, 0.58,  90, '#e5e0d8'),
-    makeFurn('f_s_ac_b2',   'แอร์ติดผนัง Bed 2 (ของแถม)',       'ac',              2,  2.25, F2 + 2.30, -1.62, 0.90, 0.28, 0.24, 180, '#f8fafc', false),
+    // Floor 2 WC 2 (Master Ensuite — Middle-Right Front)
+    makeFurn('f_s_wc2_s',   'อ่างล้างหน้า WC 2',                'sink_vanity',     2,  1.80, F2,  1.15, 0.65, 0.85, 0.45,  90, '#f1f5f9'),
+    makeFurn('f_s_wc2_t',   'ชักโครก WC 2',                     'toilet',          2,  1.85, F2,  0.48, 0.44, 0.78, 0.68,  90, '#f8fafc'),
+    makeFurn('f_s_wc2_sh',  'ฉากกระจกอาบน้ำ WC 2',              'shower',          2,  3.05, F2,  0.90, 0.95, 2.00, 1.45, -90, '#93c5fd', false),
 
-    // Floor 2 Bedroom 3 (Back-Left Corner)
-    makeFurn('f_s_bed3',    'เตียง 5 ฟุต (Bed 3)',             'bed',             2, -2.45, F2, -3.20, 1.60, 1.00, 2.05,  90, '#cbd5e1')
+    // Floor 2 WC 3 (Shared Bath — Middle-Right Back)
+    makeFurn('f_s_wc3_s',   'อ่างล้างหน้า WC 3',                'sink_vanity',     2,  2.10, F2, -0.22, 0.65, 0.85, 0.45,   0, '#f1f5f9'),
+    makeFurn('f_s_wc3_t',   'ชักโครก WC 3',                     'toilet',          2,  2.10, F2, -1.08, 0.44, 0.78, 0.68, 180, '#f8fafc'),
+    makeFurn('f_s_wc3_sh',  'ฉากกระจกอาบน้ำ WC 3',              'shower',          2,  3.05, F2, -0.70, 0.95, 2.00, 1.45, -90, '#93c5fd', false),
+
+    // Floor 2 Bedroom 3 (Back-Left: bed against left wall -X, desk against back wall -Z, wardrobe along right wall +X)
+    makeFurn('f_s_bed3',    'เตียง 5 ฟุต (Bed 3)',              'bed',             2, -2.30, F2, -2.55, 1.60, 1.00, 2.05,  90, '#cbd5e1'),
+    makeFurn('f_s_desk3',   'โต๊ะทำงาน (Bed 3)',                'desk',            2, -1.75, F2, -3.88, 1.30, 0.76, 0.60,   0, '#8d6e63'),
+    makeFurn('f_s_ward_3',  'ตู้เสื้อผ้า (Bed 3)',              'wardrobe',        2, -0.25, F2, -2.90, 1.65, 2.20, 0.58, -90, '#d6cfc4'),
+
+    // Floor 2 Bedroom 2 (Back-Right: bed back-right corner, sliding wardrobe against WC 3 wall, AC)
+    makeFurn('f_s_bed2',    'เตียง 5 ฟุต (Bed 2)',              'bed',             2,  2.45, F2, -3.20, 1.60, 1.00, 2.05, -90, '#bfdbfe'),
+    makeFurn('f_s_ward_2',  'ตู้เสื้อผ้าบานเลื่อนขาว-ไม้ (Bed 2)','wardrobe_sliding',2,  2.45, F2, -1.85, 1.90, 2.20, 0.58, 180, '#e5e0d8'),
+    makeFurn('f_s_ac_b2',   'แอร์ติดผนัง Bed 2',                'ac',              2,  0.30, F2 + 2.32, -2.95, 0.90, 0.28, 0.24,  90, '#f8fafc', false)
   ];
 
   const mep = {
     wallType: 'aac',
     outlets: [
-      { id: 'm_s_out1', name: 'ปลั๊กทีวี Living', type: 'mep_outlet', floor: 1, pos: { x: 3.70, y: 0.45, z: 2.75 }, size: { w: 0.14, h: 0.14, d: 0.08 }, rotY: 0, color: '#f59e0b', collider: false, heightFromFloor: 0.45 },
-      { id: 'm_s_out2', name: 'ปลั๊กครัว Galley', type: 'mep_outlet', floor: 1, pos: { x: -3.62, y: 1.10, z: -2.95 }, size: { w: 0.14, h: 0.14, d: 0.08 }, rotY: 0, color: '#f59e0b', collider: false, heightFromFloor: 1.10 },
-      { id: 'm_s_out3', name: 'ปลั๊กหัวเตียง Master', type: 'mep_outlet', floor: 2, pos: { x: 3.60, y: F2 + 0.60, z: 1.75 }, size: { w: 0.14, h: 0.14, d: 0.08 }, rotY: 0, color: '#f59e0b', collider: false, heightFromFloor: 0.60 }
+      { id: 'm_s_out1', name: 'ปลั๊กทีวี Living', type: 'mep_outlet', floor: 1, pos: { x: -0.05, y: 0.45, z: 2.95 }, size: { w: 0.14, h: 0.14, d: 0.08 }, rotY: 0, color: '#f59e0b', collider: false, heightFromFloor: 0.45 },
+      { id: 'm_s_out2', name: 'ปลั๊กครัวหลังบ้าน', type: 'mep_outlet', floor: 1, pos: { x: -2.35, y: 1.10, z: -4.18 }, size: { w: 0.14, h: 0.14, d: 0.08 }, rotY: 0, color: '#f59e0b', collider: false, heightFromFloor: 1.10 },
+      { id: 'm_s_out3', name: 'ปลั๊กหัวเตียง Master', type: 'mep_outlet', floor: 2, pos: { x: -3.28, y: F2 + 0.60, z: 1.95 }, size: { w: 0.14, h: 0.14, d: 0.08 }, rotY: 0, color: '#f59e0b', collider: false, heightFromFloor: 0.60 }
     ],
     wifis: [
-      { id: 'm_s_wifi1', name: 'Router หลัก (โถง Living)', type: 'mep_wifi', floor: 1, pos: { x: 0.40, y: 1.20, z: 1.85 }, size: { w: 0.26, h: 0.20, d: 0.18 }, rotY: 0, color: '#22c55e', collider: false }
+      { id: 'm_s_wifi1', name: 'Router หลัก (โถง Living)', type: 'mep_wifi', floor: 1, pos: { x: 0.15, y: 1.20, z: 2.10 }, size: { w: 0.26, h: 0.20, d: 0.18 }, rotY: 0, color: '#22c55e', collider: false }
     ],
     airflows: [
-      { id: 'm_s_ac1', name: 'แอร์ Dining ชั้น 1', type: 'mep_ac', floor: 1, pos: { x: 3.62, y: 2.30, z: -1.55 }, size: { w: 0.95, h: 0.30, d: 0.24 }, rotY: -90, color: '#38bdf8', collider: false, range: 4.8, pitch: 20 },
-      { id: 'm_s_ac2', name: 'แอร์ Master ชั้น 2', type: 'mep_ac', floor: 2, pos: { x: 0.05, y: F2 + 2.30, z: 1.02 }, size: { w: 0.95, h: 0.30, d: 0.24 }, rotY: 0, color: '#38bdf8', collider: false, range: 4.6, pitch: 20 },
-      { id: 'm_s_ac3', name: 'แอร์ Bed 2 ชั้น 2', type: 'mep_ac', floor: 2, pos: { x: 2.25, y: F2 + 2.30, z: -1.62 }, size: { w: 0.90, h: 0.28, d: 0.24 }, rotY: 180, color: '#38bdf8', collider: false, range: 3.8, pitch: 20 }
+      { id: 'm_s_ac1', name: 'แอร์ Dining ชั้น 1', type: 'mep_ac', floor: 1, pos: { x: 3.38, y: 2.32, z: -0.45 }, size: { w: 0.95, h: 0.30, d: 0.24 }, rotY: -90, color: '#38bdf8', collider: false, range: 4.8, pitch: 20 },
+      { id: 'm_s_ac2', name: 'แอร์ Master ชั้น 2', type: 'mep_ac', floor: 2, pos: { x: -1.60, y: F2 + 2.32, z: 1.20 }, size: { w: 0.95, h: 0.30, d: 0.24 }, rotY: 0, color: '#38bdf8', collider: false, range: 4.5, pitch: 20 },
+      { id: 'm_s_ac3', name: 'แอร์ Bed 2 ชั้น 2', type: 'mep_ac', floor: 2, pos: { x: 0.30, y: F2 + 2.32, z: -2.95 }, size: { w: 0.90, h: 0.28, d: 0.24 }, rotY: 90, color: '#38bdf8', collider: false, range: 3.8, pitch: 20 }
     ],
     pipes: [
       {
         id: 'm_s_pipe1', name: 'ท่อน้ำดีเข้าครัว & WC 1', type: 'mep_pipe', pipeKind: 'water_in', floor: 1,
         pos: { x: -3.60, y: 0.20, z: -4.90 }, size: { w: 0.1, h: 0.1, d: 0.1 }, rotY: 0, color: '#38bdf8', collider: false,
         points: [
-          { x: -3.60, y: 0.20, z: -5.20 },
-          { x: -3.60, y: 0.20, z: -2.95 },
-          { x: -3.60, y: 0.20, z: -0.10 }
+          { x: -3.55, y: 0.20, z: -4.90 },
+          { x: -3.55, y: 0.20, z: -3.90 },
+          { x: -3.55, y: 0.20, z: -0.10 }
         ]
       }
     ]
@@ -866,14 +888,15 @@ function buildSupalaiPreset() {
 
   return {
     version: 1,
+    layoutRev: 2,
     presetId: 'supalai',
     mirrored: false,
     land: {
       width: 14.55, // 14.55 * 16.00 = 232.8 sq.m. = 58.2 sq.wah
       depth: 16.00,
-      setbackFront: 5.20,
-      setbackBack: 1.60,
-      setbackLeft: 2.05,
+      setbackFront: 5.60,
+      setbackBack: 1.50,
+      setbackLeft: 1.65,
       setbackRight: 4.90
     },
     rooms,

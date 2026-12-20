@@ -99,22 +99,17 @@ html, body {
   top: 0;
   left: 0;
   right: 0;
-  height: var(--topbar-h);
-  background: rgba(15, 23, 42, 0.92);
+  min-height: var(--topbar-h);
+  background: rgba(15, 23, 42, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
-  gap: 8px;
+  padding: 6px 10px;
+  gap: 6px 10px;
   z-index: 30;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-#topbar::-webkit-scrollbar {
-  display: none;
 }
 
 .topbar-group {
@@ -122,6 +117,13 @@ html, body {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.model-switcher-rail {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 
 .brand {
@@ -241,6 +243,15 @@ button:disabled {
   width: 100%;
 }
 
+/* Mobile Drawer Backdrop (Hidden on Desktop) */
+#sidebar-backdrop {
+  display: none;
+}
+
+.sidebar-mobile-header {
+  display: none;
+}
+
 /* Collapsible Sidebar */
 #sidebar {
   position: fixed;
@@ -248,7 +259,7 @@ button:disabled {
   bottom: var(--statusbar-h);
   left: 0;
   width: var(--sidebar-w);
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(15, 23, 42, 0.96);
   backdrop-filter: blur(12px);
   border-right: 1px solid var(--border);
   display: flex;
@@ -259,6 +270,7 @@ button:disabled {
 
 #sidebar.collapsed {
   transform: translateX(calc(-1 * var(--sidebar-w)));
+  pointer-events: none;
 }
 
 .sidebar-tabs {
@@ -768,7 +780,12 @@ code {
   background: var(--accent-strong);
 }
 
-/* Bottom Status Bar */
+/* Mobile Bottom Quick-Action Dock (Hidden on Desktop >= 900px) */
+#mobile-dock {
+  display: none;
+}
+
+/* Bottom Status Bar (Desktop) */
 #statusbar {
   position: fixed;
   left: 0;
@@ -790,14 +807,211 @@ code {
   display: none !important;
 }
 
-@media (max-width: 900px) {
+/* ============================================================================
+ * MOBILE RESPONSIVE LAYOUT (< 900px: 360px - 899px Touch Viewports)
+ * ========================================================================== */
+@media (max-width: 899px) {
   :root {
-    --sidebar-w: 295px;
+    --topbar-h: 52px;
+    --sidebar-w: min(86vw, 340px);
+    --mobile-dock-h: 102px;
   }
-  .brand-badge {
+
+  .desktop-only,
+  .unit-desktop,
+  #statusbar {
+    display: none !important;
+  }
+
+  /* Compact Mobile Top Bar: Hamburger + Horizontal Touch-Scroll Model Switcher */
+  #topbar {
+    height: var(--topbar-h);
+    min-height: var(--topbar-h);
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding: 0 8px;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .topbar-left {
+    flex: 0 0 auto;
+  }
+
+  #btn-toggle-sidebar {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+  }
+
+  .model-switcher {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  .model-switcher-rail {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+
+  .model-switcher-rail::-webkit-scrollbar {
     display: none;
   }
-  #status-right {
+
+  .model-switcher-rail .seg-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Slide-Over Sidebar Drawer on Mobile */
+  #sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.58);
+    backdrop-filter: blur(2px);
+    z-index: 45;
+    touch-action: none;
+  }
+
+  #sidebar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(86vw, 340px);
+    z-index: 50;
+    box-shadow: 12px 0 32px rgba(2, 6, 23, 0.65);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  #sidebar.collapsed {
+    transform: translateX(-105%);
+    pointer-events: none;
+  }
+
+  .sidebar-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    background: #0b1222;
+    flex-shrink: 0;
+  }
+
+  .close-drawer-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .sidebar-content {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-bottom: 18px;
+  }
+
+  .tab-btn {
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  #sidebar .action-btn,
+  #sidebar .primary-btn,
+  #sidebar .danger-btn,
+  #sidebar .cat-btn,
+  #sidebar .chip-btn {
+    min-height: 36px;
+  }
+
+  /* Bottom Quick-Action Dock (2 Compact Rows + Safe-Area Inset) */
+  #mobile-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dock-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dock-views {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .dock-views::-webkit-scrollbar {
     display: none;
+  }
+
+  .dock-views button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 8px 13px;
+    font-size: 12.5px;
+  }
+
+  .dock-toggles button {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+
+  /* Adjust Mode Banner & Walk-Through Overlay Clearance Above Mobile Dock */
+  #mode-banner {
+    top: calc(var(--topbar-h) + 8px);
+    max-width: calc(100vw - 16px);
+    font-size: 11.5px;
+    padding: 6px 12px;
+  }
+
+  #walk-overlay {
+    inset: var(--topbar-h) 0 calc(var(--mobile-dock-h) + env(safe-area-inset-bottom, 0px)) 0;
+  }
+
+  .walk-hud {
+    left: 10px;
+    right: 10px;
+    top: 8px;
+    font-size: 11px;
+  }
+
+  .touch-dpad {
+    bottom: 12px;
+    right: 12px;
   }
 }

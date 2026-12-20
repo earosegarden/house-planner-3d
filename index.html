@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>House Planner 3D — Aspen 137 vs Maple 151</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>House Planner 3D — Aspen 137 | Maple 151 | Supalai 58.2</title>
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -24,28 +24,30 @@
 
     <!-- Top Floating Bar -->
     <header id="topbar">
-      <div class="topbar-group">
-        <button id="btn-toggle-sidebar" class="icon-btn" title="พับ/เปิดแถบเครื่องมือ">
+      <div class="topbar-group topbar-left">
+        <button id="btn-toggle-sidebar" class="icon-btn" title="พับ/เปิดแถบเครื่องมือ" aria-label="เปิดแถบเครื่องมือ">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 6h18M3 12h18M3 18h18" />
           </svg>
         </button>
-        <div class="brand">
+        <div class="brand desktop-only">
           <span class="brand-title">HousePlanner 3D</span>
           <span class="brand-badge">1:1 Meter</span>
         </div>
       </div>
 
       <div class="topbar-group model-switcher">
-        <button class="seg-btn active" data-preset="aspen">Aspen 137 ตร.ม.</button>
-        <button class="seg-btn" data-preset="maple">Maple 151 ตร.ม.</button>
-        <button class="seg-btn" data-preset="supalai">Supalai 58.2 ตร.ว.</button>
-        <button id="btn-mirror" class="action-btn" title="สลับฝั่งซ้าย-ขวา (Flip X)">
+        <div class="model-switcher-rail" role="tablist" aria-label="เลือกแบบบ้าน">
+          <button class="seg-btn active" data-preset="aspen">Aspen 137<span class="unit-desktop"> ตร.ม.</span></button>
+          <button class="seg-btn" data-preset="maple">Maple 151<span class="unit-desktop"> ตร.ม.</span></button>
+          <button class="seg-btn" data-preset="supalai">Supalai 58.2<span class="unit-desktop"> ตร.ว.</span></button>
+        </div>
+        <button id="btn-mirror" class="action-btn desktop-only" data-quick="mirror" title="สลับฝั่งซ้าย-ขวา (Flip X)">
           ↔ Mirror
         </button>
       </div>
 
-      <div class="topbar-group view-modes" id="view-mode-bar">
+      <div class="topbar-group view-modes desktop-only" id="view-mode-bar">
         <button class="seg-btn active" data-view="full" title="แสดงบ้านทั้งหลัง">ทั้งหลัง</button>
         <button class="seg-btn" data-view="no-roof" title="ซ่อนหลังคา">ซ่อนหลังคา</button>
         <button class="seg-btn" data-view="floor1" title="เฉพาะชั้น 1">ชั้น 1</button>
@@ -54,15 +56,26 @@
         <button class="seg-btn" data-view="walk" title="เดินระดับสายตา 1.65m (WASD)">เดิน 1.65m</button>
       </div>
 
-      <div class="topbar-group topbar-right">
-        <button id="btn-toggle-labels" class="action-btn" title="เปิด/ปิดป้ายชื่อห้อง">ป้ายห้อง</button>
-        <button id="btn-toggle-avatar" class="action-btn active" title="แสดงหุ่นอ้างอิง 1.65m">หุ่น 1.65m</button>
+      <div class="topbar-group topbar-right desktop-only">
+        <button id="btn-toggle-labels" class="action-btn" data-quick="labels" title="เปิด/ปิดป้ายชื่อห้อง">ป้ายห้อง</button>
+        <button id="btn-toggle-avatar" class="action-btn active" data-quick="avatar" title="แสดงหุ่นอ้างอิง 1.65m">หุ่น 1.65m</button>
         <button id="btn-quick-glb" class="primary-btn" title="ส่งออกโมเดล 3D สเกล 1:1 (.glb)">Export .GLB</button>
       </div>
     </header>
 
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="hidden" aria-hidden="true"></div>
+
     <!-- Collapsible Left Sidebar -->
     <aside id="sidebar">
+      <div class="sidebar-mobile-header">
+        <div class="brand">
+          <span class="brand-title">HousePlanner 3D</span>
+          <span class="brand-badge">1:1 Meter</span>
+        </div>
+        <button id="btn-close-sidebar" class="action-btn close-drawer-btn" aria-label="ปิดแถบเครื่องมือ">✕ ปิด</button>
+      </div>
+
       <nav class="sidebar-tabs">
         <button class="tab-btn active" data-tab="house">แบบบ้าน</button>
         <button class="tab-btn" data-tab="edit">แก้ไข/ต่อเติม</button>
@@ -94,8 +107,8 @@
               <div class="compare-col" data-compare="supalai">
                 <div class="compare-head">Supalai 138 ตร.ม. <span class="compare-tag">บ้านเดี่ยว 58.2 ตร.ว.</span></div>
                 <ul>
-                  <li>4 นอน (มีห้องนอนชั้นล่าง) • 3 น้ำ • 3 จอด • 4 ด้านโปร่ง + สนามหญ้าขวา 4.9m</li>
-                  <li>โรงรถโครงเหล็กดำแยกอิสระ • ครัวบิวท์อิน 2 ฝั่ง • แอร์ 3 เครื่อง + ตู้บานเลื่อน 2 ตู้</li>
+                  <li>4 นอน (Bed 4 ชั้นล่าง) • 3 น้ำ • 2–3 จอด • 4 ด้านโปร่ง + สนามหญ้าขวา 4.9m</li>
+                  <li>โถง Living+Dining ขวาเปิดโล่ง • ครัวปิดหลังซ้าย + ลานซักล้าง • Master กว้างเชื่อมระเบียง & WC 2 ส่วนตัว</li>
                 </ul>
               </div>
             </div>
@@ -339,23 +352,28 @@
           <div class="panel-card">
             <h3 class="card-title">เปิด/ปิด Layer งานระบบ</h3>
             <div class="layer-toggles">
+              <label class="checkbox-label layer-master-toggle">
+                <input type="checkbox" id="mep-vis-all" autocomplete="off" />
+                <span><strong>เปิด/ปิด Overlay งานระบบทั้งหมด</strong></span>
+              </label>
+              <div class="divider" style="margin:4px 0;"></div>
               <label class="checkbox-label">
-                <input type="checkbox" id="mep-vis-outlets" />
+                <input type="checkbox" id="mep-vis-outlets" autocomplete="off" />
                 <span class="dot" style="background:#f59e0b"></span>
                 <span>ปลั๊กไฟ (Power Outlets)</span>
               </label>
               <label class="checkbox-label">
-                <input type="checkbox" id="mep-vis-wifi" />
+                <input type="checkbox" id="mep-vis-wifi" autocomplete="off" />
                 <span class="dot" style="background:#22c55e"></span>
                 <span>สัญญาณ Wi-Fi 3D Rings</span>
               </label>
               <label class="checkbox-label">
-                <input type="checkbox" id="mep-vis-airflow" />
+                <input type="checkbox" id="mep-vis-airflow" autocomplete="off" />
                 <span class="dot" style="background:#38bdf8"></span>
                 <span>ทิศทางลมแอร์ / พัดลม</span>
               </label>
               <label class="checkbox-label">
-                <input type="checkbox" id="mep-vis-pipes" />
+                <input type="checkbox" id="mep-vis-pipes" autocomplete="off" />
                 <span class="dot" style="background:#a78bfa"></span>
                 <span>แนวท่อน้ำ / ท่อแอร์ / สายไฟ</span>
               </label>
@@ -475,7 +493,7 @@
             <h3 class="card-title">Auto-Save (แยกตามแบบบ้าน)</h3>
             <div id="autosave-status" class="status-pill">บันทึกอัตโนมัติลงเบราว์เซอร์แล้ว</div>
             <div class="hint-text" style="margin-top:6px;">
-              Aspen 137 และ Maple 151 แยกเซฟใน localStorage อิสระ สามารถสลับเทียบได้ทันทีโดยไม่ทับกัน
+              Aspen 137, Maple 151 และ Supalai 58.2 แยกเซฟใน localStorage อิสระ สามารถสลับเทียบได้ทันทีโดยไม่ทับกัน
             </div>
             <button id="btn-reset-default" class="danger-btn full-w" style="margin-top:10px;">
               รีเซ็ตแบบบ้านปัจจุบันกลับค่าเริ่มต้น
@@ -497,7 +515,7 @@
               ส่งออกโครงสร้างบ้าน เฟอร์นิเจอร์ และกล่องต่อเติมที่สเกล 1 Three.js Unit = 1.0 Meter พร้อม metadata <code>collider</code> เพื่อนำไปโหลดกับตัวละคร 3D ในโปรเจกต์อื่น
             </p>
             <label class="checkbox-label" style="margin:8px 0;">
-              <input type="checkbox" id="glb-include-mep" />
+              <input type="checkbox" id="glb-include-mep" autocomplete="off" />
               <span>รวมท่อและจุด MEP เข้าไปในไฟล์ .GLB</span>
             </label>
             <button id="btn-export-glb" class="primary-btn full-w">
@@ -546,7 +564,24 @@
       <button id="btn-cancel-mode" class="mini-btn">ยกเลิก (Esc)</button>
     </div>
 
-    <!-- Bottom Status Bar -->
+    <!-- Mobile Bottom Quick-Action Dock (Visible only < 900px) -->
+    <nav id="mobile-dock" aria-label="แถบควบคุมด่วนมือถือ">
+      <div class="dock-row dock-views">
+        <button class="seg-btn active" data-view="full">ทั้งหลัง</button>
+        <button class="seg-btn" data-view="no-roof">ซ่อนหลังคา</button>
+        <button class="seg-btn" data-view="floor1">ชั้น 1</button>
+        <button class="seg-btn" data-view="floor2">ชั้น 2</button>
+        <button class="seg-btn" data-view="xray">X-Ray</button>
+        <button class="seg-btn" data-view="walk">เดิน 1.65m</button>
+      </div>
+      <div class="dock-row dock-toggles">
+        <button class="action-btn" data-quick="labels">ป้ายห้อง</button>
+        <button class="action-btn" data-quick="mirror">↔ Mirror</button>
+        <button class="action-btn active" data-quick="avatar">หุ่น 1.65m</button>
+      </div>
+    </nav>
+
+    <!-- Bottom Status Bar (Desktop) -->
     <footer id="statusbar">
       <span id="status-left">Aspen 137 ตร.ม. • สเกล 1:1 (1 unit = 1.00 m)</span>
       <span id="status-right">คลิกวัตถุเพื่อแก้ไข หรือเลือกโหมดมุมมองด้านบน</span>

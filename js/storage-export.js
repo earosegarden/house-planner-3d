@@ -44,8 +44,10 @@ export function loadPresetState(presetId) {
 export function savePresetState(state) {
   if (!state || !state.presetId) return false;
   try {
-    localStorage.setItem(presetKey(state.presetId), JSON.stringify(state));
-    setLastActivePreset(state.presetId);
+    // Persist only house/furniture/MEP device data — NEVER persist MEP overlay visibility flags
+    const sanitized = normalizeStateSchema(state, state.presetId);
+    localStorage.setItem(presetKey(sanitized.presetId), JSON.stringify(sanitized));
+    setLastActivePreset(sanitized.presetId);
     return true;
   } catch (err) {
     console.warn('Failed to save state to localStorage:', err);
@@ -67,14 +69,22 @@ export function resetPresetState(presetId) {
 export function normalizeStateSchema(data, fallbackPresetId = 'aspen') {
   const presetId = VALID_PRESETS.includes(data?.presetId) ? data.presetId : fallbackPresetId;
   const base = createHousePreset(presetId);
+
+  // Auto-upgrade old cached Supalai v1 draft layouts to the official v2 floorplan
+  if (presetId === 'supalai' && (data?.layoutRev || 1) < (base.layoutRev || 2)) {
+    return base;
+  }
+
   return {
     version: 1,
+    ...(base.layoutRev ? { layoutRev: base.layoutRev } : {}),
     presetId,
     mirrored: !!data.mirrored,
     land: { ...base.land, ...(data.land || {}) },
     rooms: Array.isArray(data.rooms) ? data.rooms : base.rooms,
     extensions: Array.isArray(data.extensions) ? data.extensions : [],
     furniture: Array.isArray(data.furniture) ? data.furniture : base.furniture,
+    // Strictly keep only MEP device/pipe coordinates & wallType (never visibility toggles)
     mep: {
       wallType: data.mep?.wallType === 'precast' ? 'precast' : 'aac',
       outlets: Array.isArray(data.mep?.outlets) ? data.mep.outlets : [],
@@ -156,6 +166,7 @@ export function exportSceneToGLB({ sceneBuilder, mepLayer, state, includeMep = f
 
     for (const grp of groupsToClone) {
       const cloned = grp.clone(true);
+      cloned.visible = true;
       // Remove non-mesh helper lines/grids for a clean game-ready GLB
       const toRemove = [];
       cloned.traverse(node => {

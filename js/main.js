@@ -40,16 +40,58 @@ class HousePlannerApp {
     this._bindGlobalUI();
     this._bindWalkThroughControls();
     this._bindViewportEvents();
+    this._isolateUIEvents();
 
-    // Collapse sidebar automatically on small screens so viewport starts wide
-    if (window.innerWidth < 820) {
-      document.getElementById('sidebar')?.classList.add('collapsed');
-    }
+    // Collapse sidebar automatically on mobile (< 900px) so 3D viewport starts full-screen
+    this.setSidebarOpen(window.innerWidth >= 900);
+    this._syncDesktopTopbarHeight();
+
+    // Strictly force all MEP overlays OFF on initial load (including bfcache restores)
+    this.mepLayer.resetOverlayVisibility();
+    window.addEventListener('pageshow', (ev) => {
+      if (ev.persisted) this.mepLayer.resetOverlayVisibility();
+    });
 
     this._syncPresetUI();
     this._rebuildScene();
     this.setCameraPreset('iso');
     this._animate();
+  }
+
+  _isMobileViewport() {
+    return window.innerWidth < 900;
+  }
+
+  setSidebarOpen(open) {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (sidebar) sidebar.classList.toggle('collapsed', !open);
+    if (backdrop) {
+      backdrop.classList.toggle('hidden', !(open && this._isMobileViewport()));
+    }
+  }
+
+  _syncDesktopTopbarHeight() {
+    if (this._isMobileViewport()) {
+      document.documentElement.style.removeProperty('--topbar-h');
+      return;
+    }
+    const tb = document.getElementById('topbar');
+    if (tb && tb.offsetHeight > 0) {
+      document.documentElement.style.setProperty('--topbar-h', `${tb.offsetHeight}px`);
+    }
+  }
+
+  _isolateUIEvents() {
+    const uiSelectors = ['#topbar', '#mobile-dock', '#sidebar', '#sidebar-backdrop', '#mode-banner', '.walk-hud'];
+    const stopOnly = (ev) => ev.stopPropagation();
+    for (const sel of uiSelectors) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      for (const evtName of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel']) {
+        el.addEventListener(evtName, stopOnly, { passive: true });
+      }
+    }
   }
 
   _initThree() {
@@ -107,6 +149,13 @@ class HousePlannerApp {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this._syncDesktopTopbarHeight();
+      const sidebar = document.getElementById('sidebar');
+      const isOpen = sidebar ? !sidebar.classList.contains('collapsed') : false;
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (backdrop) {
+        backdrop.classList.toggle('hidden', !(isOpen && this._isMobileViewport()));
+      }
     });
   }
 
@@ -184,6 +233,7 @@ class HousePlannerApp {
     savePresetState(this.state);
     this.editor.deselect();
     this.mepLayer.cancelTool();
+    this.mepLayer.resetOverlayVisibility();
     this.state = loadPresetState(presetId);
     this._syncPresetUI();
     this._rebuildScene();
@@ -201,7 +251,9 @@ class HousePlannerApp {
     document.querySelectorAll('.compare-col[data-compare]').forEach(card => {
       card.classList.toggle('active-model', card.dataset.compare === pid);
     });
-    document.getElementById('btn-mirror')?.classList.toggle('active', !!this.state.mirrored);
+    document.querySelectorAll('[data-quick="mirror"]').forEach(btn => {
+      btn.classList.toggle('active', !!this.state.mirrored);
+    });
 
     const meta = PRESET_META[pid] || PRESET_META.aspen;
     const isDetached = !!meta.detached;
@@ -275,7 +327,7 @@ class HousePlannerApp {
     const leavingWalk = this.viewMode === 'walk' && mode !== 'walk';
     this.viewMode = mode;
 
-    document.querySelectorAll('#view-mode-bar .seg-btn').forEach(btn => {
+    document.querySelectorAll('[data-view]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === mode);
     });
 
@@ -340,9 +392,9 @@ class HousePlannerApp {
     const meta = PRESET_META[this.state.presetId] || PRESET_META.aspen;
     if (meta.detached) {
       if (floor === 1) {
-        this.camera.position.set(-dir * 1.95, eyeY, 4.10);
+        this.camera.position.set(-dir * 1.70, eyeY, 3.60);
       } else {
-        this.camera.position.set(-dir * 1.10, eyeY, 0.20);
+        this.camera.position.set(-dir * 0.30, eyeY, -0.10);
       }
     } else if (floor === 1) {
       this.camera.position.set(dir * 2.55, eyeY, 4.30);
@@ -537,9 +589,17 @@ class HousePlannerApp {
   }
 
   _bindGlobalUI() {
-    // Collapsible Sidebar
+    // Collapsible Sidebar & Mobile Slide-Over Drawer + Backdrop
     document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
-      document.getElementById('sidebar')?.classList.toggle('collapsed');
+      const sidebar = document.getElementById('sidebar');
+      const currentlyClosed = sidebar ? sidebar.classList.contains('collapsed') : true;
+      this.setSidebarOpen(currentlyClosed);
+    });
+    document.getElementById('btn-close-sidebar')?.addEventListener('click', () => {
+      this.setSidebarOpen(false);
+    });
+    document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
+      this.setSidebarOpen(false);
     });
 
     // Sidebar Tabs
@@ -556,35 +616,48 @@ class HousePlannerApp {
       btn.addEventListener('click', () => this.switchPreset(btn.dataset.preset));
     });
 
-    // Mirror (Flip X)
-    document.getElementById('btn-mirror')?.addEventListener('click', () => {
-      mirrorHouseStateX(this.state);
-      this._syncPresetUI();
-      this._handleStateMutated(true);
-      this.setStatus(this.state.mirrored ? 'กลับด้านบ้านเป็นฝั่งซ้าย-ขวา (Mirrored) แล้ว' : 'กลับสู่ทิศทางมาตรฐานแล้ว');
+    // Mirror (Flip X) — synced across Desktop Topbar & Mobile Bottom Dock
+    document.querySelectorAll('[data-quick="mirror"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        mirrorHouseStateX(this.state);
+        this._syncPresetUI();
+        this._handleStateMutated(true);
+        this.setStatus(this.state.mirrored ? 'กลับด้านบ้านเป็นฝั่งซ้าย-ขวา (Mirrored) แล้ว' : 'กลับสู่ทิศทางมาตรฐานแล้ว');
+      });
     });
 
-    // View Modes
-    document.querySelectorAll('#view-mode-bar .seg-btn').forEach(btn => {
+    // View Modes — synced across Desktop Topbar & Mobile Bottom Dock
+    document.querySelectorAll('[data-view]').forEach(btn => {
       btn.addEventListener('click', () => this.setViewMode(btn.dataset.view));
     });
 
     // Camera Presets
     document.querySelectorAll('[data-cam]').forEach(btn => {
-      btn.addEventListener('click', () => this.setCameraPreset(btn.dataset.cam));
+      btn.addEventListener('click', () => {
+        this.setCameraPreset(btn.dataset.cam);
+        if (this._isMobileViewport()) this.setSidebarOpen(false);
+      });
     });
 
-    // Labels & Avatar Toggles
-    document.getElementById('btn-toggle-labels')?.addEventListener('click', (ev) => {
-      this.showLabels = !this.showLabels;
-      ev.currentTarget.classList.toggle('active', this.showLabels);
-      this._rebuildRoomLabelElements();
+    // Labels & Avatar Toggles — synced across Desktop Topbar & Mobile Bottom Dock
+    document.querySelectorAll('[data-quick="labels"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.showLabels = !this.showLabels;
+        document.querySelectorAll('[data-quick="labels"]').forEach(b => {
+          b.classList.toggle('active', this.showLabels);
+        });
+        this._rebuildRoomLabelElements();
+      });
     });
 
-    document.getElementById('btn-toggle-avatar')?.addEventListener('click', (ev) => {
-      const next = !this.sceneBuilder.showAvatar;
-      this.sceneBuilder.setAvatarVisible(next);
-      ev.currentTarget.classList.toggle('active', next);
+    document.querySelectorAll('[data-quick="avatar"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = !this.sceneBuilder.showAvatar;
+        this.sceneBuilder.setAvatarVisible(next);
+        document.querySelectorAll('[data-quick="avatar"]').forEach(b => {
+          b.classList.toggle('active', next);
+        });
+      });
     });
 
     // Cancel active mode banner
@@ -607,7 +680,10 @@ class HousePlannerApp {
     // Click comparison cards in Sidebar to switch presets quickly
     document.querySelectorAll('.compare-col[data-compare]').forEach(card => {
       card.style.cursor = 'pointer';
-      card.addEventListener('click', () => this.switchPreset(card.dataset.compare));
+      card.addEventListener('click', () => {
+        this.switchPreset(card.dataset.compare);
+        if (this._isMobileViewport()) this.setSidebarOpen(false);
+      });
     });
 
     // Land Dimension & Front Setback Inputs
@@ -677,6 +753,7 @@ class HousePlannerApp {
       if (!confirm(`ยืนยันรีเซ็ตแบบบ้าน ${title} กลับเป็นค่าเริ่มต้นทั้งหมดหรือไม่?`)) return;
       this.editor.deselect();
       this.mepLayer.cancelTool();
+      this.mepLayer.resetOverlayVisibility();
       this.state = resetPresetState(this.state.presetId);
       this._syncPresetUI();
       this._rebuildScene();
@@ -697,6 +774,7 @@ class HousePlannerApp {
         const imported = await importStateFromJSONFile(file);
         this.editor.deselect();
         this.mepLayer.cancelTool();
+        this.mepLayer.resetOverlayVisibility();
         this.state = imported;
         savePresetState(this.state);
         this._syncPresetUI();

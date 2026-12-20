@@ -531,20 +531,28 @@ export class HouseSceneBuilder {
         this.landGroup.add(frontHedge);
       }
 
-      // 3. Stepping stone path across wide lawn to Living entrance & side glass doors
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.85 });
-      const stoneGeo = new THREE.BoxGeometry(0.68, 0.04, 0.42);
-      // Path from carport edge toward front Living door
+      // 3. Parallel concrete stepping stones connecting carport to Front Living Veranda + side lawn path
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.84 });
+      const frontPaverGeo = new THREE.BoxGeometry(0.46, 0.045, 0.92);
+      // Parallel pavers from carport right edge across front lawn toward Living veranda
       for (let i = 0; i < 4; i++) {
-        const st = new THREE.Mesh(stoneGeo, stoneMat);
-        st.position.set(flip * (0.55 + i * 0.65), gY + 0.025, 5.55);
+        const st = new THREE.Mesh(frontPaverGeo, stoneMat);
+        st.position.set(flip * (0.25 + i * 0.68), gY + 0.025, 6.25);
         st.receiveShadow = true;
         this.landGroup.add(st);
       }
-      // Path along wide side lawn beside right sliding doors
+      // Connecting approach pavers leading straight up to Veranda step
+      const stepPaverGeo = new THREE.BoxGeometry(0.95, 0.045, 0.42);
+      for (let k = 0; k < 2; k++) {
+        const st = new THREE.Mesh(stepPaverGeo, stoneMat);
+        st.position.set(flip * 2.10, gY + 0.025, 5.75 - k * 0.52);
+        st.receiveShadow = true;
+        this.landGroup.add(st);
+      }
+      // Path along wide right side lawn beside Living & Dining sliding glass doors
       for (let j = 0; j < 7; j++) {
-        const st = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.68), stoneMat);
-        st.position.set(flip * 4.95, gY + 0.025, 4.40 - j * 1.15);
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.045, 0.68), stoneMat);
+        st.position.set(flip * 4.75, gY + 0.025, 3.80 - j * 1.15);
         st.receiveShadow = true;
         this.landGroup.add(st);
       }
@@ -578,6 +586,32 @@ export class HouseSceneBuilder {
       targetParent.add(group);
       this.entityMap.set(room.id, group);
     }
+
+    // Supalai Floor 1 Front Facade Center Dark-Grey Decorative Strip + Wall Sconce Light
+    if (state.presetId === 'supalai') {
+      const flip = state.mirrored ? -1 : 1;
+      const accentGroup = new THREE.Group();
+      accentGroup.name = 'SupalaiFrontAccent';
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.92, ARCH.FLOOR1_CEIL, 0.14), this.mats.extDark);
+      panel.position.set(flip * 0.24, ARCH.FLOOR1_CEIL / 2, 4.28);
+      panel.castShadow = true;
+      panel.receiveShadow = true;
+      // Modern up-down architectural wall sconce light on dark grey accent panel
+      const sconceBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.10), this.mats.blackSteel);
+      sconceBody.position.set(flip * 0.24, 1.92, 4.38);
+      const sconceGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xfef3c7,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 0.9,
+        roughness: 0.2
+      });
+      const glowTop = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.08), sconceGlowMat);
+      glowTop.position.set(flip * 0.24, 2.07, 4.38);
+      const glowBot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.08), sconceGlowMat);
+      glowBot.position.set(flip * 0.24, 1.77, 4.38);
+      accentGroup.add(panel, sconceBody, glowTop, glowBot);
+      this.floor1Group.add(accentGroup);
+    }
   }
 
   createRoomGroup(room, state) {
@@ -596,8 +630,13 @@ export class HouseSceneBuilder {
     const { w, h, d } = room.size;
 
     // 1. Floor Slab (skip solid floor over stairwell openings on Floor 2)
-    if (room.roomRole !== 'stairs_top' && room.roomRole !== 'stairs_straight_top') {
-      const slabH = room.floor === 2 ? ARCH.SLAB_THICKNESS : (room.roomRole === 'carport' || room.roomRole === 'veranda' || room.roomRole === 'wash' ? 0.10 : 0.14);
+    if (
+      room.roomRole !== 'stairs_top' &&
+      room.roomRole !== 'stairs_straight_top' &&
+      room.roomRole !== 'stairs_supalai_top'
+    ) {
+      const isExtSlab = room.roomRole === 'carport' || room.roomRole === 'veranda' || room.roomRole === 'supalai_veranda' || room.roomRole === 'wash';
+      const slabH = room.floor === 2 ? ARCH.SLAB_THICKNESS : (isExtSlab ? 0.10 : 0.14);
       const floorMat = this._makeFloorMat(room.floorStyle, w, d);
       const slab = new THREE.Mesh(new THREE.BoxGeometry(w, slabH, d), floorMat);
       slab.position.set(0, -slabH / 2, 0);
@@ -609,21 +648,25 @@ export class HouseSceneBuilder {
       this._buildStairwellRailing(group, w, d, state.mirrored);
     } else if (room.roomRole === 'stairs_straight_top') {
       this._buildStraightStairwellRailing(group, w, d);
+    } else if (room.roomRole === 'stairs_supalai_top') {
+      this._buildSupalaiStairwellRailing(group, w, d, state.mirrored);
     }
 
-    // 2. Stairs (U-Shaped or Straight Wooden Stairs with under-stair storage)
+    // 2. Stairs (U-Shaped, Supalai Bump-out L/U, or Straight Wooden Stairs)
     if (room.roomRole === 'stairs') {
       this._buildUStairs(group, w, d, state.mirrored);
+    } else if (room.roomRole === 'stairs_supalai') {
+      this._buildSupalaiStairs(group, w, d, state.mirrored);
     } else if (room.roomRole === 'stairs_straight') {
       this._buildStraightStairs(group, w, d);
     }
 
-    // 2b. Floor 2 Balcony Railing (Supalai front-right balcony)
+    // 2b. Floor 2 Balcony Railing (Supalai front-right balcony with dark-grey vertical slats)
     if (room.roomRole === 'balcony') {
       this._buildBalconyRailing(group, w, d);
     }
 
-    // 3. Veranda Columns + Horizontal White Pergola (ระแนงกันสาดขาวแนวนอน ระหว่างชั้น 1 กับชั้น 2)
+    // 3. Veranda Columns + Horizontal White Pergola (Aspen/Maple)
     if (room.roomRole === 'veranda') {
       const colH = ARCH.FLOOR1_CEIL - ARCH.VERANDA_Y;
       const postGeo = new THREE.BoxGeometry(0.14, colH, 0.14);
@@ -639,7 +682,14 @@ export class HouseSceneBuilder {
     }
 
     // 4. Walls (North -Z, South +Z, West -X, East +X)
-    if (room.walls && room.roomRole !== 'carport' && room.roomRole !== 'veranda' && room.roomRole !== 'wash' && room.roomRole !== 'balcony') {
+    if (
+      room.walls &&
+      room.roomRole !== 'carport' &&
+      room.roomRole !== 'veranda' &&
+      room.roomRole !== 'supalai_veranda' &&
+      room.roomRole !== 'wash' &&
+      room.roomRole !== 'balcony'
+    ) {
       const wallDefs = [
         { side: 'north', len: w, pos: [0, 0, -d / 2], rotY: 0 },
         { side: 'south', len: w, pos: [0, 0,  d / 2], rotY: 0 },
@@ -980,34 +1030,111 @@ export class HouseSceneBuilder {
     }
   }
 
+  _buildSupalaiStairs(group, w, d, mirrored) {
+    // Supalai L/U stairs: lower flight climbs westward (-X) on back half (-Z) toward left bump-out,
+    // upper flight climbs back eastward (+X) on front half (+Z) to Floor 2 hall,
+    // leaving open headroom underneath the upper flight to walk into WC 1.
+    const totalRise = ARCH.FLOOR2_Y; // 2.90m
+    const lowerSteps = 9;
+    const upperSteps = 7;
+    const stepH = totalRise / (lowerSteps + upperSteps);
+    const midY = lowerSteps * stepH; // ~1.63m
+    const dirX = mirrored ? -1 : 1; // +1 = standard (bump-out is on -X), -1 = mirrored (bump-out is on +X)
+    const flightW = (d - 0.14) / 2;
+
+    // Lower flight: starts at east (+dirX * w/2) on back half (-Z), climbs westward toward bump-out (-dirX * w/2)
+    const lowerRun = w - 0.12;
+    const lowerTread = lowerRun / lowerSteps;
+    for (let i = 0; i < lowerSteps; i++) {
+      const yTop = (i + 1) * stepH;
+      const sx = dirX * (w / 2 - 0.06 - (i + 0.5) * lowerTread);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(lowerTread + 0.015, stepH, flightW), this.mats.stairWood);
+      step.position.set(sx, yTop - stepH / 2, -flightW / 2 - 0.03);
+      step.castShadow = true;
+      step.receiveShadow = true;
+      group.add(step);
+    }
+
+    // Small turn landing edge connecting flights at bump-out border (y = midY)
+    const turnDeck = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, d - 0.08), this.mats.stairWood);
+    turnDeck.position.set(dirX * (-w / 2 + 0.22), midY - 0.06, 0);
+    turnDeck.castShadow = true;
+    turnDeck.receiveShadow = true;
+    group.add(turnDeck);
+
+    // Upper flight: climbs eastward from bump-out edge back toward Floor 2 hall on front half (+Z)
+    // Open underside provides walking access into WC 1 door!
+    const upperRun = w - 0.55;
+    const upperTread = upperRun / upperSteps;
+    for (let i = 0; i < upperSteps; i++) {
+      const yTop = midY + (i + 1) * stepH;
+      const sx = dirX * (-w / 2 + 0.45 + (i + 0.5) * upperTread);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(upperTread + 0.015, 0.14, flightW), this.mats.stairWood);
+      step.position.set(sx, yTop - 0.07, flightW / 2 + 0.03);
+      step.castShadow = true;
+      step.receiveShadow = true;
+      group.add(step);
+    }
+
+    // Center dark steel handrail divider between lower and upper flights
+    const railPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, totalRise, 0.05), this.mats.metalDark);
+    railPost.position.set(dirX * (-w / 2 + 0.48), totalRise / 2, 0);
+    const centerBar = new THREE.Mesh(new THREE.BoxGeometry(w - 0.55, 0.045, 0.045), this.mats.metalDark);
+    centerBar.position.set(dirX * 0.20, totalRise * 0.65, 0);
+    group.add(railPost, centerBar);
+  }
+
+  _buildSupalaiStairwellRailing(group, w, d, mirrored) {
+    const railH = 0.95;
+    const dirX = mirrored ? -1 : 1;
+    // Safety handrail along back (-Z) and hall side (+dirX * w/2 on back half)
+    const barBack = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.05), this.mats.extDark);
+    barBack.position.set(0, railH, -d / 2 + 0.05);
+    const barEast = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, d * 0.52), this.mats.extDark);
+    barEast.position.set(dirX * (w / 2 - 0.05), railH, -d * 0.24);
+    const glassPanel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, railH - 0.14, 0.02), this.mats.glass);
+    glassPanel.position.set(0, railH / 2, -d / 2 + 0.05);
+    group.add(barBack, barEast, glassPanel);
+  }
+
   _buildBalconyRailing(group, w, d) {
-    // Modern grey/white steel balustrade on front, left, and right edges of Floor 2 Balcony
-    const railH = 1.00;
-    const addRailEdge = (len, x, z, rotY) => {
+    // Dark-grey vertical slatted steel balustrade (ราวกันตกซี่แนวตั้งสีเทาเข้ม) on front, left, and right edges
+    const railH = 1.02;
+    const addSlattedEdge = (len, x, z, rotY) => {
       const edgeGroup = new THREE.Group();
       edgeGroup.position.set(x, 0, z);
       edgeGroup.rotation.y = rotY;
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), this.mats.extDark);
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.055, 0.055), this.mats.extDark);
       topRail.position.set(0, railH, 0);
-      const midRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.03), this.mats.trimWhite);
-      midRail.position.set(0, railH * 0.52, 0);
       const botRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.04), this.mats.extDark);
-      botRail.position.set(0, 0.12, 0);
-      edgeGroup.add(topRail, midRail, botRail);
+      botRail.position.set(0, 0.10, 0);
+      edgeGroup.add(topRail, botRail);
 
-      const posts = Math.max(2, Math.round(len / 0.85) + 1);
-      for (let i = 0; i < posts; i++) {
-        const px = -len / 2 + (i * len) / (posts - 1);
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, railH, 0.04), this.mats.extDark);
-        post.position.set(px, railH / 2, 0);
-        edgeGroup.add(post);
+      // Corner & structural posts
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.05, railH, 0.05), this.mats.extDark);
+      postL.position.set(-len / 2 + 0.025, railH / 2, 0);
+      const postR = new THREE.Mesh(new THREE.BoxGeometry(0.05, railH, 0.05), this.mats.extDark);
+      postR.position.set(len / 2 - 0.025, railH / 2, 0);
+      edgeGroup.add(postL, postR);
+
+      // Closely-spaced vertical dark-grey balusters
+      const slatCount = Math.max(3, Math.floor((len - 0.12) / 0.12));
+      const slatH = railH - 0.12;
+      const slatCy = 0.10 + slatH / 2;
+      const slatGeo = new THREE.BoxGeometry(0.024, slatH, 0.024);
+      for (let i = 1; i < slatCount; i++) {
+        const sx = -len / 2 + 0.06 + (i * (len - 0.12)) / slatCount;
+        const slat = new THREE.Mesh(slatGeo, this.mats.extDark);
+        slat.position.set(sx, slatCy, 0);
+        slat.castShadow = true;
+        edgeGroup.add(slat);
       }
       group.add(edgeGroup);
     };
 
-    addRailEdge(w, 0, d / 2 - 0.04, 0);
-    addRailEdge(d, -w / 2 + 0.04, 0, Math.PI / 2);
-    addRailEdge(d,  w / 2 - 0.04, 0, Math.PI / 2);
+    addSlattedEdge(w, 0, d / 2 - 0.04, 0);
+    addSlattedEdge(d, -w / 2 + 0.04, 0, Math.PI / 2);
+    addSlattedEdge(d,  w / 2 - 0.04, 0, Math.PI / 2);
   }
 
   buildRoof(state) {
@@ -1148,6 +1275,22 @@ export class HouseSceneBuilder {
           plate.position.set(px, ARCH.CARPORT_Y + 0.03, pz);
           this.roofGroup.add(post, plate);
         }
+      }
+
+      // Middle-Left Bump-out Roof Cap (above WC 1 & F2 Stair Landing bay)
+      if (meta.bumpoutRoof) {
+        const br = meta.bumpoutRoof;
+        const bCx = br.cx * flip;
+        const bw = br.w + 0.55;
+        const bd = br.d + 0.70;
+        const bSoffit = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.12, bd), this.mats.trimWhite);
+        bSoffit.position.set(bCx, baseY - 0.06, br.cz);
+        const bRoofGeo = this._createHipRoofGeometry(bw + 0.06, bd + 0.06, 0.85);
+        const bRoof = new THREE.Mesh(bRoofGeo, this.mats.roofDark);
+        bRoof.position.set(bCx, baseY, br.cz);
+        bRoof.castShadow = true;
+        bRoof.receiveShadow = true;
+        this.roofGroup.add(bSoffit, bRoof);
       }
 
       // Subtle modern Supalai dark-grey horizontal decorative trim band between Floor 1 and Floor 2 on front facade
@@ -1451,8 +1594,9 @@ export class HouseSceneBuilder {
           addBox(0.62, 0.38, 0.04, 0, h + 0.26, -d * 0.26, darkMat); // monitor
           addBox(0.46, 0.44, 0.46, 0, 0.22, d * 0.62, darkMat); // chair
         } else {
-          // 4 dining chairs
-          for (const cx of [-w * 0.26, w * 0.26]) {
+          // 4 or 6 dining chairs depending on table length
+          const chairOffsets = w >= 1.75 ? [-w * 0.34, 0, w * 0.34] : [-w * 0.26, w * 0.26];
+          for (const cx of chairOffsets) {
             addBox(0.42, 0.44, 0.40, cx, 0.22, -d / 2 - 0.18, darkMat);
             addBox(0.42, 0.44, 0.40, cx, 0.22,  d / 2 + 0.18, darkMat);
           }
