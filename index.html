@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>House Planner 3D — Aspen 137 vs Maple 151</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- 3D Viewport Container -->
+    <div id="viewport-container">
+      <canvas id="three-canvas"></canvas>
+      <div id="labels-layer"></div>
+    </div>
+
+    <!-- Top Floating Bar -->
+    <header id="topbar">
+      <div class="topbar-group">
+        <button id="btn-toggle-sidebar" class="icon-btn" title="พับ/เปิดแถบเครื่องมือ">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-title">HousePlanner 3D</span>
+          <span class="brand-badge">1:1 Meter</span>
+        </div>
+      </div>
+
+      <div class="topbar-group model-switcher">
+        <button class="seg-btn active" data-preset="aspen">Aspen 137 ตร.ม.</button>
+        <button class="seg-btn" data-preset="maple">Maple 151 ตร.ม.</button>
+        <button id="btn-mirror" class="action-btn" title="สลับฝั่งซ้าย-ขวา (Flip X)">
+          ↔ Mirror
+        </button>
+      </div>
+
+      <div class="topbar-group view-modes" id="view-mode-bar">
+        <button class="seg-btn active" data-view="full" title="แสดงบ้านทั้งหลัง">ทั้งหลัง</button>
+        <button class="seg-btn" data-view="no-roof" title="ซ่อนหลังคา">ซ่อนหลังคา</button>
+        <button class="seg-btn" data-view="floor1" title="เฉพาะชั้น 1">ชั้น 1</button>
+        <button class="seg-btn" data-view="floor2" title="เฉพาะชั้น 2">ชั้น 2</button>
+        <button class="seg-btn" data-view="xray" title="ผนังโปร่งแสงเห็นงานระบบ">X-Ray</button>
+        <button class="seg-btn" data-view="walk" title="เดินระดับสายตา 1.65m (WASD)">เดิน 1.65m</button>
+      </div>
+
+      <div class="topbar-group topbar-right">
+        <button id="btn-toggle-labels" class="action-btn active" title="เปิด/ปิดป้ายชื่อห้อง">ป้ายห้อง</button>
+        <button id="btn-toggle-avatar" class="action-btn active" title="แสดงหุ่นอ้างอิง 1.65m">หุ่น 1.65m</button>
+        <button id="btn-quick-glb" class="primary-btn" title="ส่งออกโมเดล 3D สเกล 1:1 (.glb)">Export .GLB</button>
+      </div>
+    </header>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar">
+      <nav class="sidebar-tabs">
+        <button class="tab-btn active" data-tab="house">แบบบ้าน</button>
+        <button class="tab-btn" data-tab="edit">แก้ไข/ต่อเติม</button>
+        <button class="tab-btn" data-tab="mep">ระบบ MEP</button>
+        <button class="tab-btn" data-tab="io">เซฟ/ส่งออก</button>
+      </nav>
+
+      <div class="sidebar-content">
+        <!-- TAB 1: HOUSE & LAND -->
+        <section class="tab-pane active" id="tab-house">
+          <div class="panel-card">
+            <h3 class="card-title">เปรียบเทียบแบบบ้าน</h3>
+            <div id="house-summary-box" class="summary-box"></div>
+            <div class="compare-grid">
+              <div class="compare-col">
+                <div class="compare-head">Aspen 137 ตร.ม.</div>
+                <ul>
+                  <li>2–3 นอน • 2 น้ำ • 2 จอด</li>
+                  <li>Master + Walk-in (ไม่มีน้ำในตัว)</li>
+                  <li>ไม่มีประตูตรงจากโรงจอดรถ</li>
+                  <li>โถงกลางโปร่ง + ครัวปิดหลังบ้าน</li>
+                </ul>
+              </div>
+              <div class="compare-col">
+                <div class="compare-head">Maple 151 ตร.ม.</div>
+                <ul>
+                  <li>3 นอน • 3 น้ำ • 2 จอด</li>
+                  <li>Master + Walk-in + ห้องน้ำในตัว</li>
+                  <li>มีประตูเข้าบ้านตรงจากโรงจอดรถ</li>
+                  <li>ชั้น 2 ห้องนอนครบ + แยกห้องน้ำชัดเจน</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="card-title">ขนาดที่ดิน & ระยะร่น (35–40 ตร.ว.)</h3>
+            <div class="land-readout">
+              <div>พื้นที่ที่ดิน: <strong id="land-sqwah">37.5 ตร.ว.</strong></div>
+              <div class="muted">(<span id="land-sqm">150.1</span> ตร.ม.)</div>
+            </div>
+            <div class="preset-chips">
+              <button class="chip-btn" data-land="9.0,15.56">35 ตร.ว.</button>
+              <button class="chip-btn" data-land="9.5,15.8">37.5 ตร.ว.</button>
+              <button class="chip-btn" data-land="10.0,16.0">40 ตร.ว.</button>
+            </div>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>หน้ากว้าง (m)</span>
+                <input type="number" id="land-width" step="0.1" min="8.0" max="14.0" />
+              </label>
+              <label class="field">
+                <span>ความลึก (m)</span>
+                <input type="number" id="land-depth" step="0.1" min="12.0" max="22.0" />
+              </label>
+              <label class="field">
+                <span>ร่นหน้าบ้าน (m)</span>
+                <input type="number" id="land-front" step="0.1" min="0.5" max="6.0" />
+              </label>
+              <label class="field">
+                <span>ร่นหลังบ้าน (m)</span>
+                <input type="number" id="land-back" step="0.1" min="0.5" max="8.0" />
+              </label>
+              <label class="field">
+                <span>ร่นข้างเปิด (m)</span>
+                <input type="number" id="land-side-open" step="0.1" min="0.0" max="5.0" />
+              </label>
+              <label class="field">
+                <span>ฝั่งติดบ้านแฝด (m)</span>
+                <input type="number" id="land-side-party" step="0.05" min="0.0" max="2.0" />
+              </label>
+            </div>
+            <div class="hint-text" id="party-wall-hint">
+              เส้นสีฟ้าประด้านขวา = แนวผนังติดบ้านแฝด (Mirror เพื่อสลับฝั่ง)
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="card-title">มุมกล้องด่วน</h3>
+            <div class="btn-row-3">
+              <button class="action-btn" data-cam="iso">มุมเฉียง 3D</button>
+              <button class="action-btn" data-cam="front">ด้านหน้า</button>
+              <button class="action-btn" data-cam="top">แปลน Top</button>
+            </div>
+            <div class="btn-row-2" style="margin-top:6px;">
+              <button class="action-btn" data-cam="back">ด้านหลัง</button>
+              <button class="action-btn" data-cam="side">ด้านข้าง</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: EDIT / JOINT / EXTENSIONS -->
+        <section class="tab-pane" id="tab-edit">
+          <div class="panel-card">
+            <h3 class="card-title">โหมดควบคุม & Snap</h3>
+            <div class="btn-row-3">
+              <button id="btn-gizmo-translate" class="action-btn active" title="ย้ายตำแหน่ง (G)">ย้าย (G)</button>
+              <button id="btn-gizmo-rotate" class="action-btn" title="หมุนแกน Y (R)">หมุน (R)</button>
+              <button id="btn-gizmo-none" class="action-btn" title="ซ่อนแกนควบคุม">ปิดแกน</button>
+            </div>
+            <div class="inline-row" style="margin-top:8px;">
+              <span class="label-sm">Snap Grid:</span>
+              <div class="seg-inline" id="grid-snap-bar">
+                <button class="seg-btn-sm" data-grid="0">ปิด</button>
+                <button class="seg-btn-sm active" data-grid="0.05">0.05m</button>
+                <button class="seg-btn-sm" data-grid="0.1">0.10m</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selected Object Inspector -->
+          <div class="panel-card" id="inspector-card">
+            <div class="card-header-row">
+              <h3 class="card-title">วัตถุที่เลือก</h3>
+              <span id="selected-type-badge" class="pill muted">ยังไม่ได้เลือก</span>
+            </div>
+
+            <div id="inspector-empty" class="empty-state">
+              คลิกที่ห้อง เฟอร์นิเจอร์ กล่องต่อเติม หรืออุปกรณ์ MEP ในฉาก 3D เพื่อปรับขนาดและตำแหน่ง
+            </div>
+
+            <div id="inspector-form" class="hidden">
+              <label class="field">
+                <span>ชื่อวัตถุ</span>
+                <input type="text" id="prop-name" />
+              </label>
+
+              <div class="form-grid-3">
+                <label class="field">
+                  <span>กว้าง W (m)</span>
+                  <input type="number" id="prop-w" step="0.05" min="0.05" />
+                </label>
+                <label class="field">
+                  <span>ลึก D (m)</span>
+                  <input type="number" id="prop-d" step="0.05" min="0.05" />
+                </label>
+                <label class="field">
+                  <span>สูง H (m)</span>
+                  <input type="number" id="prop-h" step="0.05" min="0.05" />
+                </label>
+              </div>
+
+              <div class="form-grid-3">
+                <label class="field">
+                  <span>ตำแหน่ง X</span>
+                  <input type="number" id="prop-x" step="0.05" />
+                </label>
+                <label class="field">
+                  <span>ระดับ Y</span>
+                  <input type="number" id="prop-y" step="0.05" />
+                </label>
+                <label class="field">
+                  <span>ตำแหน่ง Z</span>
+                  <input type="number" id="prop-z" step="0.05" />
+                </label>
+              </div>
+
+              <div class="form-grid-3">
+                <label class="field">
+                  <span>หมุน RotY (°)</span>
+                  <input type="number" id="prop-rot" step="15" />
+                </label>
+                <label class="field">
+                  <span>ชั้น (Floor)</span>
+                  <select id="prop-floor">
+                    <option value="1">ชั้น 1 (0.00m)</option>
+                    <option value="2">ชั้น 2 (2.90m)</option>
+                    <option value="0">พื้นนอกบ้าน</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>สีวัสดุ</span>
+                  <input type="color" id="prop-color" />
+                </label>
+              </div>
+
+              <div class="inline-row" style="margin-top:6px;">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="prop-collider" />
+                  <span>Collider (ชนตัวละครใน GLB)</span>
+                </label>
+                <div class="btn-mini-group">
+                  <button id="btn-rot-m90" class="mini-btn" title="หมุน -90°">-90°</button>
+                  <button id="btn-rot-p90" class="mini-btn" title="หมุน +90°">+90°</button>
+                </div>
+              </div>
+
+              <!-- Snap & Joint -->
+              <div class="divider"></div>
+              <div class="sub-title">Snap & Joint (จัดชิดขอบสนิท)</div>
+              <div class="btn-row-2">
+                <button id="btn-snap-floor" class="action-btn">วางชิดพื้นชั้น</button>
+                <button id="btn-pick-joint" class="action-btn">เลือกเป้าหมาย Joint</button>
+              </div>
+              <div class="field" style="margin-top:6px;">
+                <span>เป้าหมาย Joint (วัตถุ B / ห้อง)</span>
+                <select id="joint-target-select">
+                  <option value="">-- เลือกวัตถุหรือห้องเป้าหมาย --</option>
+                </select>
+              </div>
+              <div class="inline-row" style="margin-top:4px;">
+                <span class="label-sm">ลักษณะชิด:</span>
+                <div class="seg-inline" id="joint-mode-bar">
+                  <button class="seg-btn-sm active" data-jmode="outside">ชิดขอบนอก</button>
+                  <button class="seg-btn-sm" data-jmode="inside">ชิดผนังในห้อง</button>
+                </div>
+              </div>
+              <div class="joint-pad">
+                <button class="mini-btn" data-joint="left">ชิดซ้าย (-X)</button>
+                <button class="mini-btn" data-joint="right">ชิดขวา (+X)</button>
+                <button class="mini-btn" data-joint="back">ชิดหลัง (-Z)</button>
+                <button class="mini-btn" data-joint="front">ชิดหน้า (+Z)</button>
+                <button class="mini-btn" data-joint="top">วางด้านบน (+Y)</button>
+              </div>
+
+              <div class="divider"></div>
+              <div class="btn-row-2">
+                <button id="btn-duplicate" class="action-btn">ทำซ้ำ (Duplicate)</button>
+                <button id="btn-delete" class="danger-btn">ลบวัตถุ (Delete)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Extension / Structure -->
+          <div class="panel-card">
+            <h3 class="card-title">+ เพิ่มกล่องต่อเติม / ห้องใหม่</h3>
+            <div class="catalog-grid">
+              <button class="cat-btn" data-add-ext="kitchen_ext">ครัวต่อเติมหลังบ้าน</button>
+              <button class="cat-btn" data-add-ext="carport_roof">หลังคา/กันสาดเพิ่ม</button>
+              <button class="cat-btn" data-add-ext="partition_wall">กั้นผนังเพิ่ม</button>
+              <button class="cat-btn" data-add-ext="room_box">ห้องอเนกประสงค์</button>
+            </div>
+          </div>
+
+          <!-- Add Furniture -->
+          <div class="panel-card">
+            <h3 class="card-title">+ เพิ่มเฟอร์นิเจอร์ / เครื่องใช้ไฟฟ้า</h3>
+            <div class="inline-row" style="margin-bottom:6px;">
+              <span class="label-sm">วางที่ชั้น:</span>
+              <select id="add-target-floor" class="compact-select">
+                <option value="1">ชั้น 1</option>
+                <option value="2">ชั้น 2</option>
+                <option value="0">ลานนอกบ้าน/โรงรถ</option>
+              </select>
+            </div>
+            <div class="catalog-grid">
+              <button class="cat-btn" data-add-furn="bed6">เตียง 6 ฟุต</button>
+              <button class="cat-btn" data-add-furn="bed5">เตียง 5 ฟุต</button>
+              <button class="cat-btn" data-add-furn="sofa_l">โซฟาตัว L</button>
+              <button class="cat-btn" data-add-furn="sofa">โซฟา 3 ที่นั่ง</button>
+              <button class="cat-btn" data-add-furn="desk">โต๊ะคอม/ทำงาน</button>
+              <button class="cat-btn" data-add-furn="dining">โต๊ะกินข้าว</button>
+              <button class="cat-btn" data-add-furn="fridge">ตู้เย็น</button>
+              <button class="cat-btn" data-add-furn="washer">เครื่องซักผ้า</button>
+              <button class="cat-btn" data-add-furn="tv_console">ชั้นทีวี + TV</button>
+              <button class="cat-btn" data-add-furn="wardrobe">ตู้เสื้อผ้า</button>
+              <button class="cat-btn" data-add-furn="ac_unit">แอร์ติดผนัง</button>
+              <button class="cat-btn" data-add-furn="fan">พัดลมตั้งพื้น</button>
+              <button class="cat-btn" data-add-furn="car">รถยนต์</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MEP & UTILITY LAYER -->
+        <section class="tab-pane" id="tab-mep">
+          <div class="panel-card">
+            <h3 class="card-title">เปิด/ปิด Layer งานระบบ</h3>
+            <div class="layer-toggles">
+              <label class="checkbox-label">
+                <input type="checkbox" id="mep-vis-outlets" checked />
+                <span class="dot" style="background:#f59e0b"></span>
+                <span>ปลั๊กไฟ (Power Outlets)</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="mep-vis-wifi" checked />
+                <span class="dot" style="background:#22c55e"></span>
+                <span>สัญญาณ Wi-Fi 3D Rings</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="mep-vis-airflow" checked />
+                <span class="dot" style="background:#38bdf8"></span>
+                <span>ทิศทางลมแอร์ / พัดลม</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="mep-vis-pipes" checked />
+                <span class="dot" style="background:#a78bfa"></span>
+                <span>แนวท่อน้ำ / ท่อแอร์ / สายไฟ</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Power Outlets -->
+          <div class="panel-card">
+            <h3 class="card-title">ปลั๊กไฟ (Power Outlets)</h3>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>ชั้นที่วาง</span>
+                <select id="mep-floor">
+                  <option value="1">ชั้น 1</option>
+                  <option value="2">ชั้น 2</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>สูงจากพื้น (m)</span>
+                <input type="number" id="mep-outlet-height" value="0.30" step="0.05" min="0.10" max="2.50" />
+              </label>
+            </div>
+            <button id="btn-place-outlet" class="action-btn full-w" style="margin-top:6px;">
+              + คลิกวางจุดปลั๊กไฟบนแบบ 3D
+            </button>
+          </div>
+
+          <!-- Wi-Fi Coverage -->
+          <div class="panel-card">
+            <h3 class="card-title">Wi-Fi Coverage 3D</h3>
+            <label class="field">
+              <span>ชนิดผนัง (มีผลต่อระยะสัญญาณ)</span>
+              <select id="mep-wall-type">
+                <option value="aac">อิฐมวลเบา (AAC — สัญญาณทะลุได้ดี)</option>
+                <option value="precast">พรีคาสท์ (Precast — ลดทอนสัญญาณ ~35%)</option>
+              </select>
+            </label>
+            <div class="wifi-legend">
+              <span><i style="background:#22c55e"></i>แรง</span>
+              <span><i style="background:#eab308"></i>ปานกลาง</span>
+              <span><i style="background:#ef4444"></i>อ่อน</span>
+            </div>
+            <button id="btn-place-wifi" class="action-btn full-w" style="margin-top:6px;">
+              + คลิกวางจุด Router Wi-Fi
+            </button>
+          </div>
+
+          <!-- AC & Fan Airflow -->
+          <div class="panel-card">
+            <h3 class="card-title">ทิศทางลมแอร์ / พัดลม (Airflow)</h3>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>ระยะเป่าลม (m)</span>
+                <input type="number" id="mep-air-range" value="4.50" step="0.25" min="1.5" max="9.0" />
+              </label>
+              <label class="field">
+                <span>มุมก้มลม (°)</span>
+                <input type="number" id="mep-air-pitch" value="20" step="5" min="0" max="60" />
+              </label>
+            </div>
+            <div class="btn-row-2" style="margin-top:6px;">
+              <button id="btn-place-ac" class="action-btn">+ วางแอร์ติดผนัง</button>
+              <button id="btn-place-fan" class="action-btn">+ วางพัดลม</button>
+            </div>
+            <div id="airflow-edit-box" class="hidden" style="margin-top:8px;">
+              <div class="sub-title">ปรับกรวยลมที่เลือก</div>
+              <div class="form-grid-2">
+                <label class="field">
+                  <span>ระยะเป่า (m)</span>
+                  <input type="number" id="sel-air-range" step="0.25" min="1.0" max="10.0" />
+                </label>
+                <label class="field">
+                  <span>มุมก้ม (°)</span>
+                  <input type="number" id="sel-air-pitch" step="5" min="-15" max="70" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pipe / Cable Routing -->
+          <div class="panel-card">
+            <h3 class="card-title">เดินท่อน้ำ / ท่อแอร์ / สายไฟ (3D)</h3>
+            <div class="form-grid-2">
+              <label class="field">
+                <span>ประเภทท่อ/สาย</span>
+                <select id="mep-pipe-kind">
+                  <option value="water_in">ท่อน้ำดี (ฟ้า)</option>
+                  <option value="water_out">ท่อน้ำทิ้ง (ม่วง)</option>
+                  <option value="ac_drain">ท่อแอร์ (เขียวมิ้นต์)</option>
+                  <option value="electric">สายไฟ/ท่อร้อยสาย (เหลือง)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>ระดับความสูง (m)</span>
+                <input type="number" id="mep-pipe-elev" value="0.25" step="0.10" min="-0.50" max="5.50" />
+              </label>
+            </div>
+            <div class="btn-row-2" style="margin-top:6px;">
+              <button id="btn-start-pipe" class="action-btn">เริ่มคลิกเดินท่อ</button>
+              <button id="btn-finish-pipe" class="primary-btn" disabled>จบเส้นท่อ</button>
+            </div>
+            <div class="btn-row-2" style="margin-top:4px;">
+              <button id="btn-undo-pipe" class="mini-btn" disabled>ย้อนจุดล่าสุด</button>
+              <button id="btn-clear-pipes" class="danger-btn">ล้างท่อทั้งหมด</button>
+            </div>
+
+            <div class="divider"></div>
+            <div class="sub-title">สรุปความยาวท่อ/สายรวม (เมตร)</div>
+            <div id="pipe-summary-table" class="pipe-summary"></div>
+            <div id="pipe-list" class="pipe-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SAVE / LOAD / EXPORT -->
+        <section class="tab-pane" id="tab-io">
+          <div class="panel-card">
+            <h3 class="card-title">Auto-Save (แยกตามแบบบ้าน)</h3>
+            <div id="autosave-status" class="status-pill">บันทึกอัตโนมัติลงเบราว์เซอร์แล้ว</div>
+            <div class="hint-text" style="margin-top:6px;">
+              Aspen 137 และ Maple 151 แยกเซฟใน localStorage อิสระ สามารถสลับเทียบได้ทันทีโดยไม่ทับกัน
+            </div>
+            <button id="btn-reset-default" class="danger-btn full-w" style="margin-top:10px;">
+              รีเซ็ตแบบบ้านปัจจุบันกลับค่าเริ่มต้น
+            </button>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="card-title">บันทึก / โหลดเวอร์ชัน (.JSON)</h3>
+            <div class="btn-row-2">
+              <button id="btn-export-json" class="action-btn">Export .JSON</button>
+              <button id="btn-import-json" class="action-btn">Import .JSON</button>
+            </div>
+            <input type="file" id="file-import-json" accept=".json,application/json" class="hidden" />
+          </div>
+
+          <div class="panel-card">
+            <h3 class="card-title">ส่งออกโมเดล 3D สเกล 1:1 (.GLB)</h3>
+            <p class="hint-text">
+              ส่งออกโครงสร้างบ้าน เฟอร์นิเจอร์ และกล่องต่อเติมที่สเกล 1 Three.js Unit = 1.0 Meter พร้อม metadata <code>collider</code> เพื่อนำไปโหลดกับตัวละคร 3D ในโปรเจกต์อื่น
+            </p>
+            <label class="checkbox-label" style="margin:8px 0;">
+              <input type="checkbox" id="glb-include-mep" />
+              <span>รวมท่อและจุด MEP เข้าไปในไฟล์ .GLB</span>
+            </label>
+            <button id="btn-export-glb" class="primary-btn full-w">
+              ดาวน์โหลดไฟล์ .GLB (1:1 Scale)
+            </button>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="card-title">คีย์ลัด (Shortcuts)</h3>
+            <ul class="shortcut-list">
+              <li><code>คลิกซ้าย</code> เลือกวัตถุ / ลากหมุนกล้อง</li>
+              <li><code>คลิกขวา / 2 นิ้ว</code> เลื่อนฉาก (Pan)</li>
+              <li><code>G</code> โหมดย้าย • <code>R</code> โหมดหมุน</li>
+              <li><code>Delete</code> ลบวัตถุ • <code>Esc</code> ยกเลิกโหมด</li>
+              <li><code>WASD + ลากเมาส์</code> เดินสำรวจโหมด 1.65m</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Walk-Through Controls Overlay (Visible only in Walk Mode) -->
+    <div id="walk-overlay" class="hidden">
+      <div class="walk-hud">
+        <span>โหมดเดินระดับสายตา 1.65m — ใช้ <b>W A S D</b> เดิน, ลากเมาส์หันมอง</span>
+        <div class="walk-floor-btns">
+          <button class="mini-btn active" id="walk-f1">ชั้น 1 (1.65m)</button>
+          <button class="mini-btn" id="walk-f2">ชั้น 2 (4.55m)</button>
+          <button class="mini-btn" id="walk-exit">ออก</button>
+        </div>
+      </div>
+      <!-- Mobile Touch Pad -->
+      <div class="touch-dpad">
+        <button class="dpad-btn" data-move="forward">▲</button>
+        <div class="dpad-mid">
+          <button class="dpad-btn" data-move="left">◀</button>
+          <button class="dpad-btn" data-move="back">▼</button>
+          <button class="dpad-btn" data-move="right">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Mode Banner (Placement / Joint / Pipe) -->
+    <div id="mode-banner" class="hidden">
+      <span id="mode-banner-text"></span>
+      <button id="btn-cancel-mode" class="mini-btn">ยกเลิก (Esc)</button>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer id="statusbar">
+      <span id="status-left">Aspen 137 ตร.ม. • สเกล 1:1 (1 unit = 1.00 m)</span>
+      <span id="status-right">คลิกวัตถุเพื่อแก้ไข หรือเลือกโหมดมุมมองด้านบน</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
