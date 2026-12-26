@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>House Planner 3D — Aspen 137 | Maple 151 | Supalai 58.2</title>
+  <title>House Planner 3D — Aspen 137 | Maple 151 | Supalai 138 | Supalai 58.2 (หน้างานจริง)</title>
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -40,7 +40,8 @@
         <div class="model-switcher-rail" role="tablist" aria-label="เลือกแบบบ้าน">
           <button class="seg-btn active" data-preset="aspen">Aspen 137<span class="unit-desktop"> ตร.ม.</span></button>
           <button class="seg-btn" data-preset="maple">Maple 151<span class="unit-desktop"> ตร.ม.</span></button>
-          <button class="seg-btn" data-preset="supalai">Supalai 58.2<span class="unit-desktop"> ตร.ว.</span></button>
+          <button class="seg-btn" data-preset="supalai">Supalai 138<span class="unit-desktop"> ตร.ม.</span></button>
+          <button class="seg-btn" data-preset="supalai_real">Supalai 58.2 (หน้างานจริง)</button>
         </div>
         <button id="btn-mirror" class="action-btn desktop-only" data-quick="mirror" title="สลับฝั่งซ้าย-ขวา (Flip X)">
           ↔ Mirror
@@ -87,7 +88,7 @@
         <!-- TAB 1: HOUSE & LAND -->
         <section class="tab-pane active" id="tab-house">
           <div class="panel-card">
-            <h3 class="card-title">เปรียบเทียบแบบบ้าน (3 แบบ)</h3>
+            <h3 class="card-title">เปรียบเทียบแบบบ้าน (4 แบบ)</h3>
             <div id="house-summary-box" class="summary-box"></div>
             <div class="compare-grid">
               <div class="compare-col" data-compare="aspen">
@@ -109,6 +110,13 @@
                 <ul>
                   <li>4 นอน (Bed 4 ชั้นล่าง) • 3 น้ำ • 2–3 จอด • 4 ด้านโปร่ง + สนามหญ้าขวา 4.9m</li>
                   <li>โถง Living+Dining ขวาเปิดโล่ง • ครัวปิดหลังซ้าย + ลานซักล้าง • Master กว้างเชื่อมระเบียง & WC 2 ส่วนตัว</li>
+                </ul>
+              </div>
+              <div class="compare-col" data-compare="supalai_real">
+                <div class="compare-head">Supalai 58.2 (หน้างานจริง) <span class="compare-tag">สำรวจจริง 58.2 ตร.ว.</span></div>
+                <ul>
+                  <li>4 นอน • 3 น้ำ • 3 จอด • ที่ดิน 13.70×17.00m • โรงรถเหล็กดำแผ่นหลังคาขาว • กรวดขาว-ดำ ถังน้ำเบจ ฝาบ่อพัก 3 ฝา คอยล์ร้อนแอร์</li>
+                  <li>ครัว 2 ฝั่งท็อปหินดำ+ตู้แขวนลายไม้เทา+ฮู้ด • แอร์จริง 3 เครื่อง • ม่านจีบ/ม่านพับ • ตู้เบรกเกอร์ชั้น 2 & แผงปลั๊ก TV/LAN 4 ช่อง</li>
                 </ul>
               </div>
             </div>
@@ -493,7 +501,7 @@
             <h3 class="card-title">Auto-Save (แยกตามแบบบ้าน)</h3>
             <div id="autosave-status" class="status-pill">บันทึกอัตโนมัติลงเบราว์เซอร์แล้ว</div>
             <div class="hint-text" style="margin-top:6px;">
-              Aspen 137, Maple 151 และ Supalai 58.2 แยกเซฟใน localStorage อิสระ สามารถสลับเทียบได้ทันทีโดยไม่ทับกัน
+              Aspen 137, Maple 151, Supalai 138 และ Supalai 58.2 (หน้างานจริง) แยกเซฟใน localStorage อิสระ สามารถสลับเทียบได้ทันทีโดยไม่ทับกัน
             </div>
             <button id="btn-reset-default" class="danger-btn full-w" style="margin-top:10px;">
               รีเซ็ตแบบบ้านปัจจุบันกลับค่าเริ่มต้น

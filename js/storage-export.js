@@ -9,7 +9,7 @@ function presetKey(presetId) {
   return `${KEY_PREFIX}${presetId}`;
 }
 
-const VALID_PRESETS = ['aspen', 'maple', 'supalai'];
+const VALID_PRESETS = ['aspen', 'maple', 'supalai', 'supalai_real'];
 
 export function getLastActivePreset() {
   try {

@@ -50,6 +50,18 @@ export const PRESET_META = {
     roofBox: { cx: 0.10, cz: 0.15, w: 7.05, d: 8.95, ridgeH: 2.15 },
     bumpoutRoof: { cx: -3.90, cz: -0.10, w: 1.05, d: 2.25 },
     freestandingCarport: { cx: -2.75, cz: 7.50, w: 5.30, d: 5.10, y: 2.72 }
+  },
+  supalai_real: {
+    id: 'supalai_real',
+    detached: true,
+    realSite: true,
+    title: 'Supalai 58.2 (หน้างานจริง)',
+    subtitle: 'บ้านเดี่ยว 58.2 ตร.ว. • 4 นอน, 3 น้ำ, 3 จอด',
+    areaSqm: 138,
+    summary: 'จำลองหน้างานจริง ศุภาลัย พาร์ควิลล์ 2 (58.2 ตร.ว., 13.70×17.00m) โรงรถโครงเหล็กดำหลังคาขาว ลานซักล้างครีมขอบคันกั้นเทา+กรวดดำ ถังน้ำเบจ ฝาบ่อพัก 3 ฝา คอยล์ร้อนแอร์ ตู้ไฟนอกบ้าน ครัว 2 ฝั่งท็อปหินดำ+ตู้แขวนลายไม้เทา แอร์ 3 เครื่อง ม่านจริง และตู้เบรกเกอร์ชั้น 2',
+    footprint: { minX: -3.50, maxX: 3.60, minZ: -4.30, maxZ: 4.60 },
+    roofBox: { cx: 0.05, cz: 0.15, w: 7.10, d: 8.95, ridgeH: 2.15 },
+    freestandingCarport: { cx: -2.65, cz: 7.65, w: 5.10, d: 5.30, y: 2.88, roofColor: 'white' }
   }
 };
 
@@ -94,12 +106,14 @@ function makeRoom(cfg) {
     hasBayWindow: !!cfg.hasBayWindow,
     hasBaySeat: !!cfg.hasBaySeat,
     hasLouverAwning: !!cfg.hasLouverAwning,
+    hasPrivacyScreen: !!cfg.hasPrivacyScreen,
+    hasCurb: !!cfg.hasCurb,
     showLabel: cfg.showLabel !== false,
     walls: cfg.walls || {}
   };
 }
 
-function makeFurn(id, name, subtype, floor, x, y, z, w, h, d, rotY = 0, color = '#64748b', collider = true) {
+function makeFurn(id, name, subtype, floor, x, y, z, w, h, d, rotY = 0, color = '#64748b', collider = true, opts = null) {
   return {
     id,
     name,
@@ -110,7 +124,8 @@ function makeFurn(id, name, subtype, floor, x, y, z, w, h, d, rotY = 0, color = 
     size: { w: round2(w), h: round2(h), d: round2(d) },
     rotY,
     color,
-    collider
+    collider,
+    ...(opts || {})
   };
 }
 
@@ -906,9 +921,295 @@ function buildSupalaiPreset() {
   };
 }
 
+/* ============================================================================
+ * MODEL D: SUPALAI 58.2 (หน้างานจริง) — Real-Site Survey Edition
+ * Detached 2-Story House, 58.2 sq.wah (13.70 x 17.00m), 4 Bed, 3 Bath, 3 Parking
+ * ========================================================================== */
+function buildSupalaiRealPreset() {
+  const F1 = ARCH.FLOOR1_Y;
+  const F2 = ARCH.FLOOR2_Y;
+
+  const rooms = [
+    // --- FLOOR 1 (Glossy White Granito Tile) ---
+    makeRoom({
+      id: 'sr_bed4', name: 'Bedroom 4 (ห้องนอนล่าง)', floor: 1, floorStyle: 'tile1',
+      cx: -1.80, cz: 2.80, w: 3.40, d: 3.60,
+      walls: {
+        south: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.60, height: 1.35, sill: 0.75, curtain: 'roman_beige' }] },
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.50, height: 1.35, sill: 0.75, curtain: 'roman_beige' }] },
+        east:  { kind: 'int', openings: [{ type: 'door', offset: 1.15, width: 0.85, height: 2.00, sill: 0 }] },
+        north: { kind: 'int', openings: [] }
+      }
+    }),
+    makeRoom({
+      id: 'sr_wc1', name: 'WC 1 (ห้องน้ำชั้น 1)', floor: 1, floorStyle: 'bath',
+      cx: -2.70, cz: -0.10, w: 1.60, d: 2.20,
+      walls: {
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.70, height: 0.50, sill: 1.75 }] },
+        east:  { kind: 'int', openings: [{ type: 'door', offset: -0.55, width: 0.75, height: 2.00, sill: 0 }] },
+        north: 'none',
+        south: 'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_stairs_f1', name: 'บันไดไม้ขึ้นชั้น 2', floor: 1, roomRole: 'stairs_supalai', floorStyle: 'tile1',
+      cx: -1.00, cz: -0.10, w: 1.80, d: 2.20,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sr_kitchen', name: 'ครัวปิด (Closed Kitchen)', floor: 1, floorStyle: 'kitchen_grey',
+      cx: -1.80, cz: -2.75, w: 3.40, d: 3.10,
+      walls: {
+        north: {
+          kind: 'ext',
+          openings: [
+            { type: 'window', offset: -0.55, width: 1.20, height: 1.05, sill: 1.05 },
+            { type: 'door', offset: 0.98, width: 0.85, height: 2.00, sill: 0, leafColor: 'white' }
+          ]
+        },
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.10, height: 0.95, sill: 1.15 }] },
+        south: { kind: 'int', openings: [] },
+        east:  {
+          kind: 'int',
+          openings: [
+            { type: 'door', offset: -0.95, width: 0.85, height: 2.00, sill: 0 },
+            { type: 'sliding', offset: 0.55, width: 1.15, height: 0.95, sill: 1.15 }
+          ]
+        }
+      }
+    }),
+    makeRoom({
+      id: 'sr_wash', name: 'ลานซักล้างครีม+คันกั้นน้ำ', floor: 1, roomRole: 'wash', floorStyle: 'wash_cream',
+      cx: -1.80, cz: -5.00, w: 3.40, d: 1.40, y: ARCH.VERANDA_Y, h: 0.14, collider: false, hasCurb: true
+    }),
+    makeRoom({
+      id: 'sr_veranda', name: 'เฉลียงหน้าบ้าน', floor: 1, roomRole: 'supalai_veranda', floorStyle: 'exterior', showLabel: false,
+      cx: 1.85, cz: 5.20, w: 3.50, d: 1.20, y: ARCH.VERANDA_Y, h: 0.14, collider: false
+    }),
+    makeRoom({
+      id: 'sr_living', name: 'Living (รับแขก)', floor: 1, floorStyle: 'tile1',
+      cx: 1.75, cz: 2.35, w: 3.70, d: 4.50,
+      walls: {
+        south: { kind: 'ext', openings: [{ type: 'sliding', offset: 0.20, width: 2.40, height: 2.15, sill: 0, curtain: 'pleated_beige_sheer' }] },
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: -0.15, width: 2.10, height: 1.65, sill: 0.55, curtain: 'pleated_beige_sheer' }] },
+        west:  'none',
+        north: 'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_dining', name: 'Dining (ทานอาหาร)', floor: 1, floorStyle: 'tile1',
+      cx: 1.75, cz: -2.10, w: 3.70, d: 4.40,
+      walls: {
+        east:  { kind: 'ext', openings: [{ type: 'sliding', offset: 0.15, width: 2.20, height: 2.20, sill: 0, curtain: 'pleated_beige_sheer' }] },
+        north: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.80, height: 1.40, sill: 0.75, curtain: 'pleated_beige_sheer' }] },
+        west:  'none',
+        south: 'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_carport', name: 'โรงจอดรถโครงเหล็กดำ-หลังคาขาว (2–3 จอด)', floor: 1, roomRole: 'carport', floorStyle: 'carport_stripe',
+      cx: -2.65, cz: 7.65, w: 5.10, d: 5.30, y: ARCH.CARPORT_Y, h: 0.10, collider: false
+    }),
+
+    // --- FLOOR 2 (Brown Laminate Wood Floor) ---
+    makeRoom({
+      id: 'sr_master_left', name: 'Master Bedroom (โซนเตียง)', floor: 2, floorStyle: 'wood2',
+      cx: -1.65, cz: 2.80, w: 3.70, d: 3.60,
+      walls: {
+        south: { kind: 'ext', openings: [{ type: 'sliding', offset: 0.15, width: 2.20, height: 2.15, sill: 0, curtain: 'pleated_beige_sheer' }] },
+        west:  {
+          kind: 'ext',
+          openings: [
+            { type: 'window', offset: -1.15, width: 0.55, height: 1.50, sill: 0.65, curtain: 'roman_darkgrey' },
+            { type: 'window', offset:  1.15, width: 0.55, height: 1.50, sill: 0.65, curtain: 'roman_darkgrey' }
+          ]
+        },
+        east:  'none',
+        north: { kind: 'int', openings: [{ type: 'door', offset: 1.25, width: 0.90, height: 2.00, sill: 0 }] }
+      }
+    }),
+    makeRoom({
+      id: 'sr_master_right', name: 'Master (มุมแต่งตัว)', floor: 2, floorStyle: 'wood2',
+      cx: 1.90, cz: 3.15, w: 3.40, d: 2.90,
+      walls: {
+        south: { kind: 'ext', openings: [{ type: 'window', offset: -0.25, width: 1.45, height: 1.45, sill: 0.70, curtain: 'roman_darkgrey' }] },
+        east:  { kind: 'ext', openings: [] },
+        north: { kind: 'int', openings: [{ type: 'door', offset: 0.35, width: 0.78, height: 2.00, sill: 0 }] },
+        west:  'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_balcony', name: 'ระเบียง Master + ผนังบังตา', floor: 2, roomRole: 'balcony', floorStyle: 'exterior',
+      cx: -1.55, cz: 5.05, w: 3.50, d: 0.90, y: F2 - 0.03, h: 1.05, collider: false, hasPrivacyScreen: true
+    }),
+    makeRoom({
+      id: 'sr_wc2', name: 'WC 2 (Master Ensuite)', floor: 2, floorStyle: 'bath',
+      cx: 2.50, cz: 0.90, w: 2.20, d: 1.60,
+      walls: {
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.75, height: 0.55, sill: 1.70 }] },
+        west:  { kind: 'int', openings: [] },
+        north: { kind: 'int', openings: [] },
+        south: 'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_wc3', name: 'WC 3 (ห้องน้ำรวมชั้น 2)', floor: 2, floorStyle: 'bath',
+      cx: 2.50, cz: -0.70, w: 2.20, d: 1.60,
+      walls: {
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 0.75, height: 0.55, sill: 1.70 }] },
+        west:  { kind: 'int', openings: [{ type: 'door', offset: 0, width: 0.75, height: 2.00, sill: 0 }] },
+        north: { kind: 'int', openings: [] },
+        south: 'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_stair_landing_f2', name: 'ชานพักบันไดหน้าต่างสูง', floor: 2, floorStyle: 'wood2',
+      cx: -2.90, cz: -0.10, w: 1.20, d: 2.20,
+      walls: {
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.25, height: 2.20, sill: 0.25, curtain: 'stair_sheer_beige' }] },
+        north: 'none',
+        south: 'none',
+        east:  'none'
+      }
+    }),
+    makeRoom({
+      id: 'sr_stairs_f2', name: 'โถงบันได (DN)', floor: 2, roomRole: 'stairs_supalai_top', floorStyle: 'wood2', showLabel: false,
+      cx: -1.20, cz: -0.10, w: 2.20, d: 2.20,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sr_hall_f2', name: 'โถงบันไดชั้น 2', floor: 2, floorStyle: 'wood2',
+      cx: 0.65, cz: -0.10, w: 1.50, d: 2.20,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sr_hall_f2_front', name: 'โถงหน้า Master', floor: 2, floorStyle: 'wood2', showLabel: false,
+      cx: 0.80, cz: 1.35, w: 1.20, d: 0.70,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sr_hall_f2_back', name: 'โถงหน้า Bed 3', floor: 2, floorStyle: 'wood2', showLabel: false,
+      cx: 0.70, cz: -1.35, w: 1.40, d: 0.30,
+      walls: {}
+    }),
+    makeRoom({
+      id: 'sr_bed2', name: 'Bedroom 2 (หลังซ้าย)', floor: 2, floorStyle: 'wood2',
+      cx: -1.75, cz: -2.75, w: 3.50, d: 3.10,
+      walls: {
+        west:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.45, height: 1.35, sill: 0.80, curtain: 'roman_darkgrey' }] },
+        north: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.45, height: 1.35, sill: 0.80, curtain: 'roman_darkgrey' }] },
+        east:  { kind: 'int', openings: [] },
+        south: { kind: 'int', openings: [{ type: 'door', offset: 1.15, width: 0.85, height: 2.00, sill: 0 }] }
+      }
+    }),
+    makeRoom({
+      id: 'sr_bed3', name: 'Bedroom 3 (หลังขวา)', floor: 2, floorStyle: 'wood2',
+      cx: 1.80, cz: -2.90, w: 3.60, d: 2.80,
+      walls: {
+        north: { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.50, height: 1.35, sill: 0.80, curtain: 'roman_darkgrey' }] },
+        east:  { kind: 'ext', openings: [{ type: 'window', offset: 0, width: 1.35, height: 1.25, sill: 0.75, curtain: 'roman_darkgrey' }] },
+        south: { kind: 'int', openings: [{ type: 'door', offset: -1.15, width: 0.85, height: 2.00, sill: 0 }] },
+        west:  'none'
+      }
+    })
+  ];
+
+  const furniture = [
+    // Floor 1 Living: 4-gang TV + Power + LAN outlet panel on left wall shared with Bed 4
+    makeFurn('f_sr_panel4',  'แผงปลั๊กไฟ+TV+LAN 4 ช่อง (Living)', 'outlet_panel_4', 1, -0.02, F1 + 0.45,  2.85, 0.36, 0.14, 0.04,  90, '#f8fafc', false),
+
+    // Floor 1 Dining: Wall AC + 3 Black Ceiling Pendant Lights + Wooden Drawer Console
+    makeFurn('f_sr_ac_f1',   'แอร์ติดผนัง โซน Dining',            'ac',                  1,  3.38, F1 + 2.32, -0.45, 0.95, 0.30, 0.24, -90, '#f8fafc', false),
+    makeFurn('f_sr_pendant', 'โคมไฟห้อยเพดาน 3 ดวงสีดำ (Dining)', 'pendant_lights',      1,  1.75, F1 + 1.85, -2.05, 1.25, 0.85, 0.22,  90, '#111827', false),
+    makeFurn('f_sr_drawer',  'ตู้ลิ้นชักไม้โซน Dining',           'drawer_console',      1,  0.15, F1,        -3.55, 1.30, 0.82, 0.44,  90, '#b08968'),
+
+    // Floor 1 Kitchen: 2-sided built-in counters (Left & Right) with black stone top & grey wood-grain cabinets + wall cabinets
+    makeFurn('f_sr_kc_l',    'เคาน์เตอร์ครัวฝั่งซ้าย (ท็อปหินดำ+ตู้แขวน)', 'kitchen_counter_real', 1, -3.12, F1, -2.75, 2.55, 0.88, 0.62,  90, '#8d9299', true, { hasOverhead: true, hasAppliances: false }),
+    makeFurn('f_sr_kc_r',    'เคาน์เตอร์ครัวฝั่งขวา (ซิงก์+เตา+ฮู้ด)',      'kitchen_counter_real', 1, -0.48, F1, -2.95, 2.15, 0.88, 0.62, -90, '#8d9299', true, { hasOverhead: true, hasAppliances: true, hasHood: true }),
+
+    // Floor 1 WC 1: Sink, Toilet, Dark-brown open shower zone + mosaic wall (NO glass partition)
+    makeFurn('f_sr_wc1_s',   'อ่างล้างหน้า WC 1',                 'sink_vanity',         1, -3.22, F1,  0.55, 0.55, 0.85, 0.44,  90, '#f1f5f9'),
+    makeFurn('f_sr_wc1_t',   'ชักโครก WC 1',                      'toilet',              1, -3.22, F1, -0.10, 0.44, 0.78, 0.68,  90, '#f8fafc'),
+    makeFurn('f_sr_wc1_sh',  'โซนอาบน้ำพื้นน้ำตาลเข้ม+โมเสก WC 1', 'shower_open_dark',    1, -2.70, F1, -0.82, 1.48, 2.05, 0.72,   0, '#5c4033', false),
+
+    // Floor 2 Hallway: Electrical Breaker Box mounted high on wall
+    makeFurn('f_sr_breaker', 'ตู้ควบคุมไฟฟ้า (Breaker Box ชั้น 2)', 'breaker_box',       2,  1.32, F2 + 1.80, -0.10, 0.42, 0.30, 0.12, -90, '#f8fafc', false),
+
+    // Floor 2 Master Left: 6ft wooden bed with light-grey headboard against left wall -X + Wall AC on north wall
+    makeFurn('f_sr_bed6',    'เตียงไม้ 6 ฟุต หัวเตียงเทาอ่อน (Master)', 'bed',           2, -2.35, F2,  2.80, 1.90, 1.08, 2.10,  90, '#cbd5e1', true, { frameColor: '#9e7c5a', headboardColor: '#d1d5db' }),
+    makeFurn('f_sr_ac_m',    'แอร์ติดผนัง Master Bedroom',         'ac',                 2, -1.65, F2 + 2.32,  1.15, 0.95, 0.30, 0.24,   0, '#f8fafc', false),
+
+    // Floor 2 Master Right (Dressing Corner): White-wood sliding wardrobe against far right wall +X
+    makeFurn('f_sr_ward_m',  'ตู้เสื้อผ้าบานเลื่อนขาว-ไม้ (Master)', 'wardrobe_sliding',  2,  3.22, F2,  3.15, 2.20, 2.25, 0.60, -90, '#e5e0d8'),
+
+    // Floor 2 WC 2 (Master Ensuite): Sink left, Toilet middle, Sliding glass shower right with dark-grey wet floor
+    makeFurn('f_sr_wc2_s',   'อ่างล้างหน้า WC 2',                 'sink_vanity',         2,  1.80, F2,  1.25, 0.60, 0.85, 0.45,  90, '#f1f5f9'),
+    makeFurn('f_sr_wc2_t',   'ชักโครก WC 2',                      'toilet',              2,  1.85, F2,  0.52, 0.44, 0.78, 0.68,  90, '#f8fafc'),
+    makeFurn('f_sr_wc2_sh',  'ฉากกั้นอาบน้ำกระจกบานเลื่อน WC 2',   'shower_sliding',      2,  3.05, F2,  0.90, 0.95, 2.00, 1.48, -90, '#475569', false),
+
+    // Floor 2 WC 3 (Shared Bath): Sink, Toilet, Sliding glass shower right with dark-grey wet floor
+    makeFurn('f_sr_wc3_s',   'อ่างล้างหน้า WC 3',                 'sink_vanity',         2,  2.05, F2, -0.22, 0.60, 0.85, 0.45,   0, '#f1f5f9'),
+    makeFurn('f_sr_wc3_t',   'ชักโครก WC 3',                      'toilet',              2,  2.05, F2, -1.08, 0.44, 0.78, 0.68, 180, '#f8fafc'),
+    makeFurn('f_sr_wc3_sh',  'ฉากกั้นอาบน้ำกระจกบานเลื่อน WC 3',   'shower_sliding',      2,  3.05, F2, -0.70, 0.95, 2.00, 1.48, -90, '#475569', false),
+
+    // Floor 2 Bedroom 3 (Back-Right): Wall AC above right window + White-wood sliding wardrobe
+    makeFurn('f_sr_ac_b3',   'แอร์ติดผนัง Bedroom 3 (เหนือหน้าต่างขวา)', 'ac',           2,  3.38, F2 + 2.28, -2.90, 0.92, 0.28, 0.24, -90, '#f8fafc', false),
+    makeFurn('f_sr_ward_b3', 'ตู้เสื้อผ้าบานเลื่อนขาว-ไม้ (Bed 3)', 'wardrobe_sliding',   2,  2.10, F2, -1.85, 1.95, 2.25, 0.58, 180, '#e5e0d8')
+  ];
+
+  const mep = {
+    wallType: 'aac',
+    outlets: [
+      { id: 'm_sr_out1', name: 'แผงปลั๊กไฟ+TV+LAN 4 ช่อง (ผนังทีวี Living)', type: 'mep_outlet', floor: 1, pos: { x: -0.02, y: 0.45, z: 2.85 }, size: { w: 0.28, h: 0.14, d: 0.08 }, rotY: 90, color: '#f59e0b', collider: false, heightFromFloor: 0.45 },
+      { id: 'm_sr_out2', name: 'ปลั๊กไฟคู่ ห้องนอนล่าง (ผนังซ้าย)',          type: 'mep_outlet', floor: 1, pos: { x: -3.40, y: 0.35, z: 2.15 }, size: { w: 0.16, h: 0.14, d: 0.08 }, rotY: 90, color: '#f59e0b', collider: false, heightFromFloor: 0.35 },
+      { id: 'm_sr_out3', name: 'ตู้เบรกเกอร์ / Breaker Box (โถงชั้น 2)',      type: 'mep_outlet', floor: 2, pos: { x:  1.32, y: F2 + 1.80, z: -0.10 }, size: { w: 0.36, h: 0.26, d: 0.10 }, rotY: -90, color: '#f59e0b', collider: false, heightFromFloor: 1.80 }
+    ],
+    wifis: [
+      { id: 'm_sr_wifi1', name: 'จุดแนะนำ Router Wi-Fi (แผงปลั๊กทีวี+LAN Living)', type: 'mep_wifi', floor: 1, pos: { x: 0.08, y: 0.75, z: 2.85 }, size: { w: 0.26, h: 0.20, d: 0.18 }, rotY: 0, color: '#22c55e', collider: false }
+    ],
+    airflows: [
+      { id: 'm_sr_ac1', name: 'แอร์ Dining ชั้น 1',          type: 'mep_ac', floor: 1, pos: { x:  3.38, y: 2.32,      z: -0.45 }, size: { w: 0.95, h: 0.30, d: 0.24 }, rotY: -90, color: '#38bdf8', collider: false, range: 4.8, pitch: 20 },
+      { id: 'm_sr_ac2', name: 'แอร์ Master Bedroom ชั้น 2',  type: 'mep_ac', floor: 2, pos: { x: -1.65, y: F2 + 2.32, z:  1.15 }, size: { w: 0.95, h: 0.30, d: 0.24 }, rotY:   0, color: '#38bdf8', collider: false, range: 4.5, pitch: 20 },
+      { id: 'm_sr_ac3', name: 'แอร์ Bedroom 3 ชั้น 2',       type: 'mep_ac', floor: 2, pos: { x:  3.38, y: F2 + 2.28, z: -2.90 }, size: { w: 0.92, h: 0.28, d: 0.24 }, rotY: -90, color: '#38bdf8', collider: false, range: 4.0, pitch: 22 }
+    ],
+    pipes: [
+      {
+        id: 'm_sr_pipe1', name: 'ท่อน้ำดีจากถังเก็บน้ำเข้าครัว & ลานซักล้าง', type: 'mep_pipe', pipeKind: 'water_in', floor: 1,
+        pos: { x: -4.25, y: 0.20, z: -5.35 }, size: { w: 0.1, h: 0.1, d: 0.1 }, rotY: 0, color: '#38bdf8', collider: false,
+        points: [
+          { x: -4.25, y: 0.20, z: -5.35 },
+          { x: -3.55, y: 0.20, z: -5.00 },
+          { x: -3.55, y: 0.20, z: -2.75 },
+          { x: -3.55, y: 0.20, z: -0.10 }
+        ]
+      }
+    ]
+  };
+
+  return {
+    version: 1,
+    layoutRev: 1,
+    presetId: 'supalai_real',
+    mirrored: false,
+    land: {
+      width: 13.70, // 13.70 * 17.00 = 232.9 sq.m. = 58.2 sq.wah
+      depth: 17.00,
+      setbackFront: 5.90,
+      setbackBack: 2.20,
+      setbackLeft: 1.80,
+      setbackRight: 4.80
+    },
+    rooms,
+    extensions: [],
+    furniture,
+    mep
+  };
+}
+
 export function createHousePreset(presetId) {
   if (presetId === 'maple') return buildMaplePreset();
   if (presetId === 'supalai') return buildSupalaiPreset();
+  if (presetId === 'supalai_real') return buildSupalaiRealPreset();
   return buildAspenPreset();
 }
 

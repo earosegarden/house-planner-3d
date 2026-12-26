@@ -128,6 +128,8 @@ export class HouseSceneBuilder {
   _initMaterials() {
     this.texTile1 = createTileTexture('#f1f4f8', '#d9e0ea', 2);
     this.texBath  = createTileTexture('#d4dce5', '#b4c0ce', 4);
+    this.texKitchenGrey = createTileTexture('#d8dde4', '#bcc5d0', 3);
+    this.texWashCream   = createTileTexture('#f3ead8', '#d6cbb6', 4);
     this.texWood  = createWoodTexture();
     this.texExt   = createTileTexture('#aeb6c0', '#8d96a2', 4);
     this.texCarportStripe = createCarportStripeTexture();
@@ -200,6 +202,20 @@ export class HouseSceneBuilder {
       const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.58 });
       this._registerXray(m);
       return m;
+    }
+    if (style === 'kitchen_grey') {
+      const t = this.texKitchenGrey.clone();
+      t.needsUpdate = true;
+      t.repeat.set(Math.max(1, w / 1.2), Math.max(1, d / 1.2));
+      const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.42, metalness: 0.04 });
+      this._registerXray(m);
+      return m;
+    }
+    if (style === 'wash_cream') {
+      const t = this.texWashCream.clone();
+      t.needsUpdate = true;
+      t.repeat.set(Math.max(1, w / 1.2), Math.max(1, d / 1.2));
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.65 });
     }
     if (style === 'exterior') {
       const t = this.texExt.clone();
@@ -303,6 +319,7 @@ export class HouseSceneBuilder {
   }
 
   buildLandAndFence(state) {
+    const meta = PRESET_META[state.presetId] || PRESET_META.aspen;
     const b = this.computeLandBounds(state);
     const gY = ARCH.GROUND_Y;
     const isDetached = b.detached;
@@ -556,6 +573,101 @@ export class HouseSceneBuilder {
         st.receiveShadow = true;
         this.landGroup.add(st);
       }
+
+      // 4. Real-Site Survey Exterior Details (Preset #4: Supalai 58.2 หน้างานจริง)
+      if (meta.realSite) {
+        const whiteGravelMat = new THREE.MeshStandardMaterial({ color: 0xedeff2, roughness: 0.94 });
+        const blackGravelMat = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.96 });
+        const beigeTankMat   = new THREE.MeshStandardMaterial({ color: 0xd8c7a9, roughness: 0.55 });
+        const pitCoverMat    = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.15 });
+        const cduMat         = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.45, metalness: 0.12 });
+        const conduitMat     = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.45, metalness: 0.35 });
+
+        // 4a. White gravel strip under front-right stepping stones connecting veranda to right lawn
+        const whiteGravelFront = new THREE.Mesh(new THREE.BoxGeometry(3.40, 0.024, 1.35), whiteGravelMat);
+        whiteGravelFront.position.set(flip * 1.45, gY + 0.012, 6.22);
+        whiteGravelFront.receiveShadow = true;
+        const whiteGravelSide = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.024, 8.20), whiteGravelMat);
+        whiteGravelSide.position.set(flip * 4.75, gY + 0.012, 0.35);
+        whiteGravelSide.receiveShadow = true;
+        this.landGroup.add(whiteGravelFront, whiteGravelSide);
+
+        // 4b. Black gravel strip along back fence behind wash pad & house
+        const blackGravelBack = new THREE.Mesh(new THREE.BoxGeometry(b.landW - 0.36, 0.026, 0.85), blackGravelMat);
+        blackGravelBack.position.set(b.landCx, gY + 0.013, b.landMinZ + 0.52);
+        blackGravelBack.receiveShadow = true;
+        this.landGroup.add(blackGravelBack);
+
+        // 4c. Garden water faucet (ก๊อกน้ำสนาม) at back wash pad beside kitchen wall
+        const faucetPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.62, 10), conduitMat);
+        faucetPipe.position.set(flip * -0.22, gY + 0.31, -4.42);
+        const faucetSpout = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), this.mats.metalDark);
+        faucetSpout.position.set(flip * -0.22, gY + 0.58, -4.50);
+        const faucetKnob = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.03), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }));
+        faucetKnob.position.set(flip * -0.22, gY + 0.63, -4.46);
+        this.landGroup.add(faucetPipe, faucetSpout, faucetKnob);
+
+        // 4d. AC Outdoor Condenser Unit (CDU) flush against back-right exterior wall behind Dining
+        const cduGroup = new THREE.Group();
+        cduGroup.position.set(flip * 2.25, gY, -4.58);
+        const cduPad = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.08, 0.50), this.mats.carport);
+        cduPad.position.set(0, 0.04, 0);
+        const cduBox = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.66, 0.34), cduMat);
+        cduBox.position.set(0, 0.41, 0);
+        cduBox.castShadow = true;
+        cduBox.receiveShadow = true;
+        const cduFan = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18), this.mats.blackSteel);
+        cduFan.rotation.x = Math.PI / 2;
+        cduFan.position.set(-0.14, 0.42, -0.18);
+        cduGroup.add(cduPad, cduBox, cduFan);
+        this.landGroup.add(cduGroup);
+
+        // 4e. Beige Water Tank (ถังเก็บน้ำสีเบจ) at back-left corner
+        const tankGroup = new THREE.Group();
+        tankGroup.position.set(flip * -4.25, gY, -5.35);
+        const tankBase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 1.18), this.mats.carport);
+        tankBase.position.set(0, 0.05, 0);
+        const tankBody = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.52, 1.55, 22), beigeTankMat);
+        tankBody.position.set(0, 0.88, 0);
+        tankBody.castShadow = true;
+        tankBody.receiveShadow = true;
+        const tankTop = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.50, 0.22, 22), beigeTankMat);
+        tankTop.position.set(0, 1.76, 0);
+        const tankLid = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), this.mats.extDark);
+        tankLid.position.set(0, 1.89, 0);
+        tankGroup.add(tankBase, tankBody, tankTop, tankLid);
+        this.landGroup.add(tankGroup);
+
+        // 4f. 3 Septic / Inspection Pit Covers (ฝาบ่อพัก/ถังบำบัด 3 ฝา) on back & left grass
+        const pitCoords = [
+          [flip * -4.35, -3.55],
+          [flip * -4.35, -2.05],
+          [flip * -3.85, -5.85]
+        ];
+        const pitGeo = new THREE.CylinderGeometry(0.28, 0.30, 0.045, 20);
+        const pitRimGeo = new THREE.CylinderGeometry(0.32, 0.33, 0.03, 20);
+        for (const [px, pz] of pitCoords) {
+          const rim = new THREE.Mesh(pitRimGeo, this.mats.carport);
+          rim.position.set(px, gY + 0.015, pz);
+          const lid = new THREE.Mesh(pitGeo, pitCoverMat);
+          lid.position.set(px, gY + 0.025, pz);
+          lid.receiveShadow = true;
+          this.landGroup.add(rim, lid);
+        }
+
+        // 4g. Exterior Electrical Box & Conduit Pipes on front-left exterior corner beside carport
+        const elecX = flip * -3.56;
+        const elecBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.32), this.mats.trimWhite);
+        elecBox.position.set(elecX, 1.48, 4.18);
+        elecBox.castShadow = true;
+        const elecDoor = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.24), this.mats.carport);
+        elecDoor.position.set(elecX - flip * 0.065, 1.48, 4.18);
+        const conduit1 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2.55, 8), conduitMat);
+        conduit1.position.set(elecX - flip * 0.02, 1.25, 4.08);
+        const conduit2 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.65, 8), conduitMat);
+        conduit2.position.set(elecX - flip * 0.02, 0.80, 4.26);
+        this.landGroup.add(elecBox, elecDoor, conduit1, conduit2);
+      }
     } else {
       // Twin-House Shared Party Wall Line (dashed sky-blue line along attached boundary for Aspen/Maple)
       const partyX = partyIsRight ? b.landMaxX : b.landMinX;
@@ -588,7 +700,7 @@ export class HouseSceneBuilder {
     }
 
     // Supalai Floor 1 Front Facade Center Dark-Grey Decorative Strip + Wall Sconce Light
-    if (state.presetId === 'supalai') {
+    if (state.presetId === 'supalai' || state.presetId === 'supalai_real') {
       const flip = state.mirrored ? -1 : 1;
       const accentGroup = new THREE.Group();
       accentGroup.name = 'SupalaiFrontAccent';
@@ -661,9 +773,32 @@ export class HouseSceneBuilder {
       this._buildStraightStairs(group, w, d);
     }
 
-    // 2b. Floor 2 Balcony Railing (Supalai front-right balcony with dark-grey vertical slats)
+    // 2b. Floor 2 Balcony Railing (Supalai balcony with dark-grey vertical slats + optional grey side privacy screen)
     if (room.roomRole === 'balcony') {
       this._buildBalconyRailing(group, w, d);
+      if (room.hasPrivacyScreen) {
+        const flip = state.mirrored ? -1 : 1;
+        const screenH = 2.45;
+        const screenWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, screenH, d), this.mats.extDark);
+        screenWall.position.set(flip * (-w / 2 + 0.06), screenH / 2, 0);
+        screenWall.castShadow = true;
+        screenWall.receiveShadow = true;
+        group.add(screenWall);
+      }
+    }
+
+    // 2c. Raised grey water-retaining curb around cream-tiled wash pad (Real-Site Supalai)
+    if (room.roomRole === 'wash' && room.hasCurb) {
+      const curbH = 0.09;
+      const curbT = 0.08;
+      const curbMat = this.mats.slabEdge;
+      const backCurb = new THREE.Mesh(new THREE.BoxGeometry(w, curbH, curbT), curbMat);
+      backCurb.position.set(0, curbH / 2, -d / 2 + curbT / 2);
+      const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(curbT, curbH, d), curbMat);
+      leftCurb.position.set(-w / 2 + curbT / 2, curbH / 2, 0);
+      const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(curbT, curbH, d), curbMat);
+      rightCurb.position.set(w / 2 - curbT / 2, curbH / 2, 0);
+      group.add(backCurb, leftCurb, rightCurb);
     }
 
     // 3. Veranda Columns + Horizontal White Pergola (Aspen/Maple)
@@ -815,6 +950,36 @@ export class HouseSceneBuilder {
       const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.035, h - frameT * 2, 0.045), this.mats.trimWhite);
       mullion.position.set(cx, sill + h / 2, 0);
       parent.add(fBot, glass, mullion);
+
+      // Optional real-site curtains / roman blinds
+      if (op.curtain) {
+        const railY = sill + h + 0.08;
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.03, 0.04), this.mats.metalDark);
+        rail.position.set(cx, railY, 0);
+        parent.add(rail);
+
+        if (op.curtain === 'pleated_beige_sheer' || op.curtain === 'stair_sheer_beige') {
+          const drapeMat = new THREE.MeshStandardMaterial({ color: 0xbcb3a6, roughness: 0.88 });
+          const sheerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.48, roughness: 0.90 });
+          const drapeH = op.curtain === 'stair_sheer_beige' ? h + 0.14 : (sill < 0.2 ? h + 0.08 : h + 0.24);
+          const drapeCy = railY - drapeH / 2 - 0.02;
+          const sideW = Math.min(0.42, w * 0.24);
+          const leftDrape = new THREE.Mesh(new THREE.BoxGeometry(sideW, drapeH, 0.07), drapeMat);
+          leftDrape.position.set(cx - w / 2 + sideW / 2 - 0.04, drapeCy, 0);
+          const rightDrape = new THREE.Mesh(new THREE.BoxGeometry(sideW, drapeH, 0.07), drapeMat);
+          rightDrape.position.set(cx + w / 2 - sideW / 2 + 0.04, drapeCy, 0);
+          const sheer = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, drapeH - 0.04, 0.02), sheerMat);
+          sheer.position.set(cx, drapeCy, 0);
+          parent.add(leftDrape, rightDrape, sheer);
+        } else if (op.curtain === 'roman_beige' || op.curtain === 'roman_darkgrey') {
+          const blindColor = op.curtain === 'roman_darkgrey' ? 0x4b5563 : 0xd6cab8;
+          const blindMat = new THREE.MeshStandardMaterial({ color: blindColor, roughness: 0.86 });
+          const blindH = Math.min(h * 0.42, 0.58);
+          const blind = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, blindH, 0.055), blindMat);
+          blind.position.set(cx, sill + h - blindH / 2 + 0.04, 0);
+          parent.add(blind);
+        }
+      }
     } else if (op.type === 'bay') {
       // Projecting Bay Window Box (+Z outward on south wall)
       const proj = 0.42;
@@ -844,7 +1009,9 @@ export class HouseSceneBuilder {
       }
     } else if (op.type === 'door') {
       const isCarportDoor = op.label && op.label.includes('โรงรถ');
-      const leafMat = isCarportDoor ? this.mats.doorAccent : this.mats.doorWood;
+      const leafMat = op.leafColor === 'white'
+        ? this.mats.trimWhite
+        : (isCarportDoor ? this.mats.doorAccent : this.mats.doorWood);
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(w - frameT * 2 - 0.02, h - frameT, 0.045), leafMat);
       leaf.position.set(cx, sill + (h - frameT) / 2, 0);
       leaf.castShadow = true;
@@ -1251,10 +1418,13 @@ export class HouseSceneBuilder {
         this.roofGroup.add(rafter);
       }
 
-      // Smoked dark modern roof sheet atop steel frame
+      // Roof sheet atop black steel frame (white sheet for Real-Site Supalai, smoked dark for Preset #3)
+      const sheetMat = fc.roofColor === 'white'
+        ? new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.36, metalness: 0.08 })
+        : new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.48, metalness: 0.25 });
       const sheet = new THREE.Mesh(
         new THREE.BoxGeometry(fc.w + 0.16, 0.05, fc.d + 0.16),
-        new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.48, metalness: 0.25 })
+        sheetMat
       );
       sheet.position.set(cpCx, cpY + 0.10, cpCz);
       sheet.castShadow = true;
@@ -1551,10 +1721,16 @@ export class HouseSceneBuilder {
 
     switch (item.subtype) {
       case 'bed': {
-        addBox(w, h * 0.30, d, 0, h * 0.15, 0, darkMat); // frame
+        const frameMat = item.frameColor
+          ? new THREE.MeshStandardMaterial({ color: item.frameColor, roughness: 0.55 })
+          : darkMat;
+        const headMat = item.headboardColor
+          ? new THREE.MeshStandardMaterial({ color: item.headboardColor, roughness: 0.72 })
+          : darkMat;
+        addBox(w, h * 0.30, d, 0, h * 0.15, 0, frameMat); // frame
         addBox(w * 0.96, h * 0.28, d * 0.94, 0, h * 0.42, 0.02, lightMat); // mattress
         addBox(w * 0.96, h * 0.22, d * 0.62, 0, h * 0.48, d * 0.14, baseMat); // duvet
-        addBox(w, h, 0.12, 0, h / 2, -d / 2 + 0.06, darkMat); // headboard
+        addBox(w, h, 0.12, 0, h / 2, -d / 2 + 0.06, headMat); // headboard
         addBox(w * 0.38, 0.14, 0.38, -w * 0.23, h * 0.62, -d / 2 + 0.34, lightMat); // pillow L
         addBox(w * 0.38, 0.14, 0.38,  w * 0.23, h * 0.62, -d / 2 + 0.34, lightMat); // pillow R
         break;
@@ -1716,6 +1892,89 @@ export class HouseSceneBuilder {
         head.rotation.x = Math.PI / 2;
         head.position.set(0, h * 0.80, 0);
         group.add(base, pole, head);
+        break;
+      }
+      case 'kitchen_counter_real': {
+        const blackStone = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.28, metalness: 0.15 });
+        const greyWood   = new THREE.MeshStandardMaterial({ color: 0x8f9499, roughness: 0.60 });
+        const chromeMat  = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.72 });
+        addBox(w, h - 0.05, d, 0, (h - 0.05) / 2, 0, greyWood); // grey wood-grain base cabinets
+        addBox(w + 0.02, 0.05, d + 0.02, 0, h - 0.025, 0, blackStone); // black stone countertop
+        // Cabinet door seam grooves
+        const doors = Math.max(3, Math.round(w / 0.52));
+        for (let i = 1; i < doors; i++) {
+          const dx = -w / 2 + (i * w) / doors;
+          addBox(0.015, h - 0.12, 0.02, dx, (h - 0.05) / 2, d / 2 + 0.005, darkMat);
+        }
+        if (item.hasAppliances) {
+          // Built-in 2-burner gas stove + stainless sink
+          addBox(0.62, 0.03, 0.42, -w * 0.24, h + 0.015, 0, blackStone);
+          addBox(0.56, 0.03, 0.42,  w * 0.24, h + 0.015, 0, chromeMat);
+          const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), chromeMat);
+          tap.position.set(w * 0.24, h + 0.14, -d * 0.28);
+          group.add(tap);
+        }
+        if (item.hasHood) {
+          // Range hood above built-in gas stove
+          addBox(0.68, 0.16, 0.46, -w * 0.24, h + 0.80, -d / 2 + 0.24, chromeMat);
+          addBox(0.24, 0.76, 0.24, -w * 0.24, h + 1.24, -d / 2 + 0.14, chromeMat);
+        }
+        if (item.hasOverhead) {
+          if (item.hasHood) {
+            // Overhead cabinets beside range hood
+            const sideW = w * 0.46;
+            addBox(sideW, 0.68, 0.34, w * 0.25, h + 1.12, -d / 2 + 0.17, greyWood);
+          } else {
+            addBox(w, 0.68, 0.34, 0, h + 1.12, -d / 2 + 0.17, greyWood);
+          }
+        }
+        break;
+      }
+      case 'shower_open_dark': {
+        // Dark brown wet-zone floor + mosaic accent wall (no glass partition — WC 1 real site)
+        const darkBrown = new THREE.MeshStandardMaterial({ color: 0x4a3528, roughness: 0.62 });
+        const mosaicMat = new THREE.MeshStandardMaterial({ color: 0x7c6a5c, roughness: 0.55 });
+        const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.22, metalness: 0.78 });
+        addBox(w, 0.04, d, 0, 0.02, 0, darkBrown);
+        addBox(w, h, 0.03, 0, h / 2, -d / 2 + 0.02, mosaicMat);
+        const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.05, 8), chromeMat);
+        riser.position.set(0, 1.48, -d / 2 + 0.08);
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.025, 14), chromeMat);
+        head.position.set(0, 1.98, -d / 2 + 0.24);
+        group.add(riser, head);
+        break;
+      }
+      case 'shower_sliding': {
+        // Dark-grey wet-zone floor + 2-panel sliding glass shower partition with dark-grey frame (WC 2 & WC 3)
+        const wetGrey   = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.60 });
+        const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.22, metalness: 0.78 });
+        addBox(w, 0.05, d, 0, 0.025, 0, wetGrey);
+        // Sliding glass panels + top/bottom aluminum track + vertical mullions
+        const glass1 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.52, h - 0.08, 0.025), this.mats.glass);
+        glass1.position.set(-w * 0.24, h / 2, d / 2 - 0.02);
+        const glass2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.52, h - 0.08, 0.025), this.mats.glass);
+        glass2.position.set( w * 0.24, h / 2, d / 2 + 0.015);
+        addBox(w, 0.045, 0.05, 0, h - 0.02, d / 2, this.mats.extDark);
+        addBox(w, 0.04,  0.05, 0, 0.06,     d / 2, this.mats.extDark);
+        addBox(0.04, h,  0.05, -w / 2 + 0.02, h / 2, d / 2, this.mats.extDark);
+        addBox(0.04, h,  0.05,  w / 2 - 0.02, h / 2, d / 2, this.mats.extDark);
+        const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.05, 8), chromeMat);
+        riser.position.set(0, 1.48, -d / 2 + 0.08);
+        group.add(glass1, glass2, riser);
+        break;
+      }
+      case 'breaker_box': {
+        addBox(w, h, d, 0, h / 2, 0, lightMat);
+        addBox(w * 0.86, h * 0.78, 0.02, 0, h / 2, d / 2 + 0.006, this.mats.carport);
+        addBox(w * 0.65, 0.035, 0.025, 0, h * 0.72, d / 2 + 0.012, darkMat);
+        break;
+      }
+      case 'outlet_panel_4': {
+        addBox(w, h, d, 0, h / 2, 0, lightMat);
+        for (let i = 0; i < 4; i++) {
+          const sx = -w * 0.34 + (i * w * 0.68) / 3;
+          addBox(0.045, h * 0.48, 0.015, sx, h / 2, d / 2 + 0.008, darkMat);
+        }
         break;
       }
       default: {
